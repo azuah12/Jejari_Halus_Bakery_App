@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -7,10 +6,8 @@ import '../models/order_draft.dart';
 class PaymentMethodsScreen extends StatefulWidget {
   final OrderDraft orderDraft;
 
-  final void Function({
-    required String paymentMethod,
-    XFile? receipt,
-  }) onContinue;
+  final void Function({required String paymentMethod, XFile? receipt})
+  onContinue;
 
   const PaymentMethodsScreen({
     super.key,
@@ -19,12 +16,10 @@ class PaymentMethodsScreen extends StatefulWidget {
   });
 
   @override
-  State<PaymentMethodsScreen> createState() =>
-      _PaymentMethodsScreenState();
+  State<PaymentMethodsScreen> createState() => _PaymentMethodsScreenState();
 }
 
-class _PaymentMethodsScreenState
-    extends State<PaymentMethodsScreen> {
+class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   static const Color rose = Color(0xFFD7375A);
   static const Color background = Color(0xFFFFF9F8);
   static const Color borderColor = Color(0xFFF0D9DD);
@@ -43,8 +38,7 @@ class _PaymentMethodsScreenState
 
   // Get pickup time or delivery address.
   String _getFulfilmentValue() {
-    final method =
-        widget.orderDraft.fulfilmentMethod.toLowerCase();
+    final method = widget.orderDraft.fulfilmentMethod.toLowerCase();
 
     if (method.contains('pickup')) {
       final date = widget.orderDraft.requiredDate;
@@ -61,9 +55,7 @@ class _PaymentMethodsScreenState
 
   // Get the appropriate fulfilment label.
   String _getFulfilmentLabel() {
-    return widget.orderDraft.fulfilmentMethod
-            .toLowerCase()
-            .contains('pickup')
+    return widget.orderDraft.fulfilmentMethod.toLowerCase().contains('pickup')
         ? 'Pickup Time'
         : 'Delivery Address';
   }
@@ -81,21 +73,17 @@ class _PaymentMethodsScreenState
     });
 
     try {
-      final XFile? file = await _picker.pickImage(
-        source: ImageSource.gallery,
-      );
+      final XFile? file = await _picker.pickImage(source: ImageSource.gallery);
 
       if (!mounted || file == null) return;
 
-      final extension =
-          file.name.split('.').last.toLowerCase();
+      final extension = file.name.split('.').last.toLowerCase();
 
       if (!['jpg', 'jpeg', 'png'].contains(extension)) {
         setState(() {
           _receipt = null;
           _receiptSize = null;
-          _errorMessage =
-              'Only JPG and PNG images are allowed.';
+          _errorMessage = 'Only JPG and PNG images are allowed.';
         });
         return;
       }
@@ -109,8 +97,7 @@ class _PaymentMethodsScreenState
         setState(() {
           _receipt = null;
           _receiptSize = null;
-          _errorMessage =
-              'File size must not exceed 5 MB.';
+          _errorMessage = 'File size must not exceed 5 MB.';
         });
         return;
       }
@@ -124,8 +111,7 @@ class _PaymentMethodsScreenState
       if (!mounted) return;
 
       setState(() {
-        _errorMessage =
-            'Unable to select receipt. Please try again.';
+        _errorMessage = 'Unable to select receipt. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -149,16 +135,12 @@ class _PaymentMethodsScreenState
   void _reviewOrder() {
     if (_isQrPayment && _receipt == null) {
       setState(() {
-        _errorMessage =
-            'Please upload your payment receipt first.';
+        _errorMessage = 'Please upload your payment receipt first.';
       });
       return;
     }
 
-    widget.onContinue(
-      paymentMethod: _selectedMethod,
-      receipt: _receipt,
-    );
+    widget.onContinue(paymentMethod: _selectedMethod, receipt: _receipt);
   }
 
   // Display payment help.
@@ -175,10 +157,7 @@ class _PaymentMethodsScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Got it',
-              style: TextStyle(color: rose),
-            ),
+            child: const Text('Got it', style: TextStyle(color: rose)),
           ),
         ],
       ),
@@ -199,14 +178,9 @@ class _PaymentMethodsScreenState
         },
         borderRadius: BorderRadius.circular(30),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: 8,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
           decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFFFFE9ED)
-                : Colors.white,
+            color: isSelected ? const Color(0xFFFFE9ED) : Colors.white,
             border: Border.all(
               color: isSelected ? rose : borderColor,
               width: isSelected ? 1.5 : 1,
@@ -219,8 +193,7 @@ class _PaymentMethodsScreenState
             style: TextStyle(
               fontSize: 12,
               color: isSelected ? rose : darkText,
-              fontWeight:
-                  isSelected ? FontWeight.w600 : FontWeight.normal,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             ),
           ),
         ),
@@ -280,11 +253,7 @@ class _PaymentMethodsScreenState
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.receipt_long_outlined,
-                color: rose,
-                size: 19,
-              ),
+              Icon(Icons.receipt_long_outlined, color: rose, size: 19),
               SizedBox(width: 8),
               Text(
                 'Order Summary',
@@ -300,25 +269,16 @@ class _PaymentMethodsScreenState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildDetailItem(
-                'Order Type',
-                widget.orderDraft.orderType,
-              ),
+              _buildDetailItem('Order Type', widget.orderDraft.orderType),
               const SizedBox(width: 16),
-              _buildDetailItem(
-                _getFulfilmentLabel(),
-                _getFulfilmentValue(),
-              ),
+              _buildDetailItem(_getFulfilmentLabel(), _getFulfilmentValue()),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildDetailItem(
-                'Customer Name',
-                widget.orderDraft.customerName,
-              ),
+              _buildDetailItem('Customer Name', widget.orderDraft.customerName),
               const SizedBox(width: 16),
               _buildDetailItem(
                 'Guest Contact',
@@ -361,10 +321,7 @@ class _PaymentMethodsScreenState
                   color: darkText,
                 ),
               ),
-              const Icon(
-                Icons.qr_code_2,
-                color: rose,
-              ),
+              const Icon(Icons.qr_code_2, color: rose),
             ],
           ),
           const SizedBox(height: 14),
@@ -382,11 +339,7 @@ class _PaymentMethodsScreenState
                 child: const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.qr_code_2,
-                      size: 82,
-                      color: darkText,
-                    ),
+                    Icon(Icons.qr_code_2, size: 82, color: darkText),
                     Text(
                       'DEMO · DO NOT PAY',
                       style: TextStyle(
@@ -404,11 +357,7 @@ class _PaymentMethodsScreenState
                   '1. Scan the bakery QR code.\n\n'
                   '2. Pay the exact order amount.\n\n'
                   '3. Upload your payment receipt.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.5,
-                    color: darkText,
-                  ),
+                  style: TextStyle(fontSize: 11, height: 1.5, color: darkText),
                 ),
               ),
             ],
@@ -425,10 +374,7 @@ class _PaymentMethodsScreenState
               children: [
                 const Text(
                   'Amount to pay',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: darkText,
-                  ),
+                  style: TextStyle(fontSize: 12, color: darkText),
                 ),
                 Text(
                   'RM${widget.orderDraft.totalAmount.toStringAsFixed(2)}',
@@ -478,10 +424,7 @@ class _PaymentMethodsScreenState
               ),
               Text(
                 'JPG / PNG · Max 5 MB',
-                style: TextStyle(
-                  fontSize: 9,
-                  color: Colors.grey.shade600,
-                ),
+                style: TextStyle(fontSize: 9, color: Colors.grey.shade600),
               ),
             ],
           ),
@@ -534,11 +477,7 @@ class _PaymentMethodsScreenState
                   IconButton(
                     onPressed: _removeReceipt,
                     tooltip: 'Remove receipt',
-                    icon: const Icon(
-                      Icons.close,
-                      color: rose,
-                      size: 20,
-                    ),
+                    icon: const Icon(Icons.close, color: rose, size: 20),
                   ),
               ],
             ),
@@ -547,20 +486,17 @@ class _PaymentMethodsScreenState
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed:
-                  _isPickingReceipt ? null : _pickReceipt,
+              onPressed: _isPickingReceipt ? null : _pickReceipt,
               icon: Icon(
-                _receipt == null
-                    ? Icons.upload_file
-                    : Icons.refresh,
+                _receipt == null ? Icons.upload_file : Icons.refresh,
                 size: 18,
               ),
               label: Text(
                 _isPickingReceipt
                     ? 'Selecting receipt...'
                     : _receipt == null
-                        ? 'Choose Receipt'
-                        : 'Replace Receipt',
+                    ? 'Choose Receipt'
+                    : 'Replace Receipt',
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: rose,
@@ -575,10 +511,7 @@ class _PaymentMethodsScreenState
           if (_receipt != null) ...[
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
               decoration: BoxDecoration(
                 color: const Color(0xFFFFE9ED),
                 borderRadius: BorderRadius.circular(20),
@@ -586,11 +519,7 @@ class _PaymentMethodsScreenState
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 14,
-                    color: rose,
-                  ),
+                  Icon(Icons.check_circle_outline, size: 14, color: rose),
                   SizedBox(width: 6),
                   Text(
                     'Selected · Upload pending',
@@ -608,10 +537,7 @@ class _PaymentMethodsScreenState
             const SizedBox(height: 10),
             Text(
               _errorMessage!,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: Colors.red, fontSize: 11),
             ),
           ],
         ],
@@ -640,11 +566,7 @@ class _PaymentMethodsScreenState
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.payments_outlined,
-                color: rose,
-                size: 22,
-              ),
+              Icon(Icons.payments_outlined, color: rose, size: 22),
               SizedBox(width: 9),
               Text(
                 'Cash on Delivery',
@@ -668,10 +590,7 @@ class _PaymentMethodsScreenState
               children: [
                 const Text(
                   'Total to pay',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: darkText,
-                  ),
+                  style: TextStyle(fontSize: 12, color: darkText),
                 ),
                 Text(
                   'RM${widget.orderDraft.totalAmount.toStringAsFixed(2)}',
@@ -688,19 +607,12 @@ class _PaymentMethodsScreenState
           const Text(
             'Please prepare the exact amount. '
             'Payment will be collected upon delivery.',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.6,
-              color: darkText,
-            ),
+            style: TextStyle(fontSize: 12, height: 1.6, color: darkText),
           ),
           const SizedBox(height: 8),
           Text(
             'No receipt upload is required.',
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
           ),
         ],
       ),
@@ -722,10 +634,7 @@ class _PaymentMethodsScreenState
                 children: [
                   IconButton(
                     onPressed: () => Navigator.maybePop(context),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 19,
-                    ),
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 19),
                     color: darkText,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -743,10 +652,7 @@ class _PaymentMethodsScreenState
                   ),
                   IconButton(
                     onPressed: _showHelp,
-                    icon: const Icon(
-                      Icons.help_outline,
-                      color: rose,
-                    ),
+                    icon: const Icon(Icons.help_outline, color: rose),
                   ),
                 ],
               ),
@@ -801,10 +707,7 @@ class _PaymentMethodsScreenState
               ),
               child: const Text(
                 'Review Order',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ),
