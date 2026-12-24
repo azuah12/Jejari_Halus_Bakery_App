@@ -18,6 +18,17 @@ class Cart extends ChangeNotifier {
     return true;
   }
 
+  /// Lowers the quantity by one and removes the line at zero.
+  void decrease(String productId) {
+    final quantity = _items[productId] ?? 0;
+    if (quantity <= 1) {
+      _items.remove(productId);
+    } else {
+      _items[productId] = quantity - 1;
+    }
+    notifyListeners();
+  }
+
   void remove(String productId) {
     _items.remove(productId);
     notifyListeners();
