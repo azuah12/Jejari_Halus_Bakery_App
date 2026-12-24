@@ -62,11 +62,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             context,
             MaterialPageRoute<void>(
               builder: (_) => ReviewScreen(
-                draft: draft,
+                draft: draft.withPayment(
+                  paymentMethod: paymentMethod,
+                  receipt: receipt,
+                ),
                 cart: widget.cart,
                 store: widget.store,
-                paymentMethod: paymentMethod,
-                receiptName: receipt?.name,
               ),
             ),
           ),
