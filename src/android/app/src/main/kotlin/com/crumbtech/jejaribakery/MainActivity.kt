@@ -1,4 +1,4 @@
-package com.example.src
+package com.crumbtech.jejaribakery
 
 import io.flutter.embedding.android.FlutterActivity
 
