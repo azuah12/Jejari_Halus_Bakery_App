@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// Ainin's part: FR-09, FR-10, FR-13 and FR-SUS-01.
-/// Orders are SAMPLE data until the checkout and Firebase are connected.
-
-/// Order statuses (FR-10, BR-08).
+/// Demo owner-side data store. Connect this store to Firebase/API services
+/// before using it with real customer orders or payment receipts.
 class Status {
   static const received = 'Order Received';
   static const awaitingPayment = 'Awaiting Payment Confirmation';
@@ -15,11 +13,39 @@ class Status {
   static const rejected = 'Rejected';
 }
 
-class Product {
-  Product(this.name, this.price, {this.isAvailable = true});
+class ReceiptStatus {
+  static const pending = 'Pending Review';
+  static const approved = 'Approved';
+  static const rejected = 'Rejected';
+  static const replacement = 'Replacement Requested';
+}
 
+class StatusEvent {
+  StatusEvent(this.label, this.time);
+
+  final String label;
+  final DateTime time;
+}
+
+class Product {
+  Product(
+    this.name,
+    this.price, {
+    this.description = '',
+    this.stock = 0,
+    this.isAvailable = true,
+    this.category = 'Cakes',
+    this.image,
+    this.imageName,
+  });
+
+  String category;
+  Uint8List? image;
+  String? imageName;
   String name;
   double price;
+  String description;
+  int stock;
   bool isAvailable;
 }
 
@@ -35,13 +61,24 @@ class Order {
     this.isDelivery = false,
     this.isQr = false,
     this.status = Status.received,
-  });
+    this.receiptFileName = 'receipt_192.jpg',
+    this.paymentReference = 'QR-20261016-0192',
+    this.paidAmount,
+    this.receiptStatus = ReceiptStatus.pending,
+    this.rejectionReason = '',
+    DateTime? createdAt,
+  }) {
+    final start = createdAt ?? DateTime.now();
+    history.add(StatusEvent(Status.received, start));
+    if (status != Status.received) history.add(StatusEvent(status, start));
+  }
+
+  final List<StatusEvent> history = [];
+  Uint8List? receiptImage;
 
   final String reference;
   final String customer;
   final String phone;
-
-  /// Product name and quantity.
   final Map<String, int> items;
   final double total;
   final DateTime requiredDate;
@@ -49,6 +86,11 @@ class Order {
   final bool isDelivery;
   final bool isQr;
   String status;
+  String receiptFileName;
+  String paymentReference;
+  double? paidAmount;
+  String receiptStatus;
+  String rejectionReason;
 
   int get itemCount => items.values.fold(0, (a, b) => a + b);
 }
@@ -63,8 +105,10 @@ class OwnerStore extends ChangeNotifier {
       phone: '012-345 6789',
       items: {'Strawberry Cloud Cake': 2, 'Vanilla Cupcake Box (6)': 2},
       total: 184,
-      requiredDate: today,
+      requiredDate: DateTime(today.year, today.month, today.day, 13),
       isQr: true,
+      status: Status.awaitingPayment,
+      paidAmount: 184,
     ),
     Order(
       reference: 'JH-017',
@@ -81,24 +125,76 @@ class OwnerStore extends ChangeNotifier {
   final List<Order> orders;
   final Map<String, int> _plans = {};
 
+  /// In-app messages shown to the customer (FR-11).
+  final List<String> notifications = [];
+
   final List<Product> catalogue = [
-    Product('Strawberry Cloud Cake', 68),
-    Product('Chocolate Fudge Cake', 75),
-    Product('Vanilla Cupcake Box (6)', 24),
-    Product('Macaron Box (6)', 30, isAvailable: false),
+    Product(
+      'Strawberry Cloud Cake',
+      68,
+      description: 'Soft vanilla sponge with strawberry cream.',
+      stock: 8,
+    ),
+    Product(
+      'Chocolate Fudge Cake',
+      75,
+      description: 'Rich chocolate cake with fudge topping.',
+      stock: 5,
+    ),
+    Product(
+      'Vanilla Cupcake Box (6)',
+      24,
+      category: 'Cupcakes',
+      description: 'Six fluffy vanilla cupcakes.',
+      stock: 12,
+    ),
+    Product(
+      'Macaron Box (6)',
+      30,
+      category: 'Macarons',
+      description: 'Six assorted handmade macarons.',
+      stock: 0,
+      isAvailable: false,
+    ),
   ];
 
   List<String> get products => [for (final p in catalogue) p.name];
+  List<Order> get receiptsToReview => orders
+      .where(
+        (o) =>
+            o.isQr &&
+            o.receiptStatus == ReceiptStatus.pending &&
+            o.status == Status.awaitingPayment,
+      )
+      .toList();
+  List<Order> get rejectedOrders =>
+      orders.where((o) => o.status == Status.rejected).toList();
 
-  /// Adds a product, or updates it when [existing] is given (FR-02).
-  void saveProduct(Product? existing, String name, double price, bool open) {
-    if (name.trim().isEmpty || price <= 0) return;
+  void saveProduct(
+    Product? existing,
+    String name,
+    double price,
+    bool open, {
+    String description = '',
+    int stock = 0,
+  }) {
+    if (name.trim().isEmpty || price <= 0 || stock < 0) return;
     if (existing == null) {
-      catalogue.add(Product(name.trim(), price, isAvailable: open));
+      catalogue.add(
+        Product(
+          name.trim(),
+          price,
+          description: description.trim(),
+          stock: stock,
+          isAvailable: open,
+        ),
+      );
     } else {
       existing
         ..name = name.trim()
         ..price = price
+        ..description = description.trim()
+        ..stock = stock
         ..isAvailable = open;
     }
     notifyListeners();
@@ -111,7 +207,46 @@ class OwnerStore extends ChangeNotifier {
 
   void _move(Order order, String status) {
     order.status = status;
+    order.history.add(StatusEvent(status, DateTime.now()));
+    notifications.insert(0, 'Order ${order.reference}: $status');
     notifyListeners();
+  }
+
+  /// The owner asks for a clearer or correct receipt. The order waits.
+  void requestReplacement(Order order) {
+    if (order.receiptStatus != ReceiptStatus.pending ||
+        order.status != Status.awaitingPayment) {
+      return;
+    }
+    order.receiptStatus = ReceiptStatus.replacement;
+    order.history.add(
+      StatusEvent('Replacement receipt requested', DateTime.now()),
+    );
+    notifications.insert(
+      0,
+      'Order ${order.reference}: please upload a new payment receipt',
+    );
+    notifyListeners();
+  }
+
+  /// The customer sends the new receipt; it goes back to the owner.
+  void submitReplacement(Order order, String fileName, Uint8List bytes) {
+    if (order.receiptStatus != ReceiptStatus.replacement) return;
+    order
+      ..receiptFileName = fileName
+      ..receiptImage = bytes
+      ..receiptStatus = ReceiptStatus.pending;
+    order.history.add(
+      StatusEvent('Replacement receipt uploaded', DateTime.now()),
+    );
+    notifyListeners();
+  }
+
+  double priceOf(String name) {
+    for (final p in catalogue) {
+      if (p.name == name) return p.price;
+    }
+    return 0;
   }
 
   void accept(Order order) {
@@ -120,15 +255,31 @@ class OwnerStore extends ChangeNotifier {
   }
 
   void verifyReceipt(Order order) {
-    if (order.status != Status.awaitingPayment) return;
+    if (order.status != Status.awaitingPayment ||
+        order.receiptStatus != ReceiptStatus.pending)
+      return;
+    order.receiptStatus = ReceiptStatus.approved;
     _move(order, Status.confirmed);
+  }
+
+  void rejectReceipt(Order order, {String reason = ''}) {
+    if (order.receiptStatus != ReceiptStatus.pending) return;
+    order
+      ..receiptStatus = ReceiptStatus.rejected
+      ..rejectionReason = reason.trim();
+    _move(order, Status.rejected);
   }
 
   bool canReject(Order order) =>
       order.status == Status.received || order.status == Status.awaitingPayment;
 
-  void reject(Order order) {
-    if (canReject(order)) _move(order, Status.rejected);
+  void reject(Order order, {String reason = ''}) {
+    if (!canReject(order)) return;
+    order.rejectionReason = reason.trim();
+    if (order.isQr && order.receiptStatus == ReceiptStatus.pending) {
+      order.receiptStatus = ReceiptStatus.rejected;
+    }
+    _move(order, Status.rejected);
   }
 
   String? nextStatus(Order order) => switch (order.status) {
@@ -144,17 +295,12 @@ class OwnerStore extends ChangeNotifier {
     if (next != null) _move(order, next);
   }
 
-  // ---- FR-SUS-01: planned quantity against accepted orders ----
-
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
-
   String _key(String product, DateTime d) =>
       '$product|${d.year}-${d.month}-${d.day}';
-
   int planned(String product, DateTime date) =>
       _plans[_key(product, date)] ?? 0;
-
   void setPlanned(String product, DateTime date, int quantity) {
     _plans[_key(product, date)] = quantity < 0 ? 0 : quantity;
     notifyListeners();

@@ -1,132 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'order_screens.dart';
 import 'owner_screens.dart';
 import 'owner_store.dart';
-
-const rose = Color(0xFFC13F61);
-const blush = Color(0xFFFFE6EC);
-const cream = Color(0xFFFFF9F9);
-const mint = Color(0xFF9BCFAA);
-const ink = Color(0xFF493B40);
-const muted = Color(0xFF8B7D82);
-const line = Color(0xFFF0E1E5);
-
-void openScreen(BuildContext context, Widget screen) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
-
-String money(double value) => 'RM${value.toStringAsFixed(2)}';
-String dateLabel(DateTime d) => '${d.day} ${_month(d.month)} ${d.year}';
-String _month(int month) => const [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-][month - 1];
-String orderKind(Order o) =>
-    '${o.isPreorder ? 'Preorder' : 'Immediate'} ${o.isDelivery ? 'Delivery' : 'Pickup'}';
-bool isAccepted(Order o) =>
-    o.status != Status.received &&
-    o.status != Status.rejected &&
-    o.status != Status.completed;
-
-class SoftCard extends StatelessWidget {
-  const SoftCard({
-    super.key,
-    required this.child,
-    this.onTap,
-    this.color,
-    this.padding = const EdgeInsets.all(12),
-  });
-  final Widget child;
-  final VoidCallback? onTap;
-  final Color? color;
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    elevation: 0,
-    color: color ?? Colors.white,
-    margin: const EdgeInsets.only(bottom: 9),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: line),
-    ),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(17),
-      child: Padding(padding: padding, child: child),
-    ),
-  );
-}
-
-class PageTitle extends StatelessWidget {
-  const PageTitle(this.text, {super.key});
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 15),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: rose,
-        fontSize: 21,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -.3,
-      ),
-    ),
-  );
-}
-
-Widget statusPill(String status) {
-  final green =
-      status == Status.confirmed ||
-      status == Status.readyForPickup ||
-      status == Status.completed;
-  final color = green ? const Color(0xFFE7F4EA) : blush;
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      status,
-      style: TextStyle(
-        color: green ? const Color(0xFF477B58) : rose,
-        fontSize: 9,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
-}
-
-Widget filterChip(String label, bool selected, VoidCallback onTap) =>
-    ChoiceChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          color: selected ? rose : muted,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        ),
-      ),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: blush,
-      backgroundColor: Colors.white,
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: StadiumBorder(side: BorderSide(color: selected ? rose : line)),
-      onSelected: (_) => onTap(),
-    );
+import 'owner_ui.dart';
+import 'product_form_screen.dart';
 
 class OwnerHome extends StatefulWidget {
   const OwnerHome({super.key, required this.store});
@@ -200,44 +78,46 @@ class _Dashboard extends StatelessWidget {
     final pending = orders.where((o) => o.status == Status.received).length;
     final accepted = orders.where(isAccepted).length;
     final preorders = orders.where((o) => o.isPreorder).length;
-    final receipts = orders
-        .where((o) => o.isQr && o.status == Status.awaitingPayment)
-        .length;
-    Widget stat(IconData icon, int count, String label, int tab) => Expanded(
-      child: SoftCard(
-        onTap: () => showOrders(tab),
-        padding: const EdgeInsets.all(13),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final receipts = store.receiptsToReview.length;
+    Widget stat(IconData icon, int count, String label, VoidCallback onTap) =>
+        Expanded(
+          child: SoftCard(
+            onTap: onTap,
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: rose, size: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Icon(icon, color: rose, size: 20),
+                    Text(
+                      count.toString().padLeft(2, '0'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
-                  count.toString().padLeft(2, '0'),
+                  label,
                   style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: ink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'View queue  →',
+                  style: TextStyle(fontSize: 10, color: muted),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'View queue  →',
-              style: TextStyle(fontSize: 10, color: muted),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
       children: [
@@ -272,9 +152,19 @@ class _Dashboard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            stat(Icons.pending_actions_outlined, pending, 'Pending orders', 0),
+            stat(
+              Icons.pending_actions_outlined,
+              pending,
+              'Pending orders',
+              () => showOrders(0),
+            ),
             const SizedBox(width: 8),
-            stat(Icons.check_circle_outline, accepted, 'Accepted orders', 2),
+            stat(
+              Icons.check_circle_outline,
+              accepted,
+              'Accepted orders',
+              () => showOrders(2),
+            ),
           ],
         ),
         Row(
@@ -284,14 +174,15 @@ class _Dashboard extends StatelessWidget {
               Icons.calendar_month_outlined,
               preorders,
               'Upcoming preorders',
-              1,
+              () => showOrders(1),
             ),
             const SizedBox(width: 8),
             stat(
               Icons.receipt_long_outlined,
               receipts,
               'Receipts to review',
-              2,
+              () =>
+                  openScreen(context, PaymentReceiptReviewScreen(store: store)),
             ),
           ],
         ),
@@ -365,76 +256,10 @@ class _ProductsState extends State<_Products> {
     super.dispose();
   }
 
-  Future<void> _edit(Product? product) async {
-    var name = product?.name ?? '';
-    var price = product?.price.toStringAsFixed(2) ?? '';
-    var available = product?.isAvailable ?? true;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => StatefulBuilder(
-        builder: (dialog, update) => AlertDialog(
-          backgroundColor: cream,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            product == null ? 'Add product' : 'Edit product',
-            style: const TextStyle(color: rose, fontWeight: FontWeight.w800),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  initialValue: name,
-                  decoration: const InputDecoration(labelText: 'Product name'),
-                  onChanged: (v) => name = v,
-                ),
-                TextFormField(
-                  initialValue: price,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(labelText: 'Price (RM)'),
-                  onChanged: (v) => price = v,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Available'),
-                  value: available,
-                  activeColor: mint,
-                  onChanged: (v) => update(() => available = v),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (saved == true) {
-      final parsed = double.tryParse(price);
-      if (name.trim().isEmpty || parsed == null || parsed <= 0) {
-        if (mounted)
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Enter a product name and a valid price.'),
-            ),
-          );
-        return;
-      }
-      widget.store.saveProduct(product, name, parsed, available);
-    }
-  }
+  void _edit(Product? product) => openScreen(
+    context,
+    ProductFormScreen(store: widget.store, product: product),
+  );
 
   Future<void> _delete(Product product) async {
     final yes = await showDialog<bool>(
@@ -558,9 +383,19 @@ class _ProductsState extends State<_Products> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${money(product.price)} · ${product.isAvailable ? 'Available' : 'Sold out'}',
+                              '${money(product.price)} · ${product.isAvailable ? 'Available' : 'Sold out'} · Stock: ${product.stock}',
                               style: const TextStyle(fontSize: 9, color: muted),
                             ),
+                            if (product.description.isNotEmpty)
+                              Text(
+                                product.description,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 8,
+                                  color: muted,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -636,8 +471,9 @@ class _Orders extends StatelessWidget {
           )
           .toList(),
       store.orders.where(isAccepted).toList(),
+      store.rejectedOrders,
     ];
-    const names = ['Incoming', 'Preorders', 'Accepted'];
+    const names = ['Incoming', 'Preorders', 'Accepted', 'Rejected'];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
       children: [
@@ -691,6 +527,53 @@ class _OrderCard extends StatelessWidget {
       ),
     ),
   );
+  Future<void> _confirmReject(
+    BuildContext context,
+    OwnerStore store,
+    Order order,
+  ) async {
+    final reason = TextEditingController();
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        backgroundColor: cream,
+        title: const Text(
+          'Reject this order?',
+          style: TextStyle(color: rose, fontWeight: FontWeight.w800),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Are you sure you want to reject ${order.reference}?'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: reason,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Reason (optional)',
+                hintText: 'e.g. Unable to fulfil this order',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Keep Order'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: rose),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Confirm Reject'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) store.reject(order, reason: reason.text);
+    reason.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => SoftCard(
     onTap: () =>
@@ -738,25 +621,14 @@ class _OrderCard extends StatelessWidget {
           ],
         ),
         if (order.isQr && order.status == Status.received)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: cream,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.receipt_long_outlined, color: muted, size: 18),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'QR receipt uploaded · Review receipt',
-                    style: TextStyle(fontSize: 9, color: muted),
-                  ),
-                ),
-                Icon(Icons.check, size: 16),
-              ],
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ReceiptRow(
+              order: order,
+              onTap: () => openScreen(
+                context,
+                PaymentReceiptReviewScreen(store: store, order: order),
+              ),
             ),
           ),
         if (order.status == Status.received)
@@ -766,24 +638,30 @@ class _OrderCard extends StatelessWidget {
               children: [
                 _action('Accept Order', mint, () => store.accept(order)),
                 const SizedBox(width: 8),
-                _action('Reject…', blush, () => store.reject(order)),
+                _action(
+                  'Reject Order',
+                  blush,
+                  () => _confirmReject(context, store, order),
+                ),
               ],
+            ),
+          ),
+        if (order.status == Status.rejected && order.rejectionReason.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Text(
+              'Reason: ${order.rejectionReason}',
+              style: const TextStyle(fontSize: 9, color: rose),
             ),
           ),
         if (order.status != Status.received)
           Padding(
-            padding: const EdgeInsets.only(top: 7),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => openScreen(
-                  context,
-                  OrderDetailsScreen(store: store, order: order),
-                ),
-                child: const Text(
-                  'View Order Details',
-                  style: TextStyle(fontSize: 10, color: rose),
-                ),
+            padding: const EdgeInsets.only(top: 9),
+            child: primaryButton(
+              'View Order Details',
+              () => openScreen(
+                context,
+                OrderDetailsScreen(store: store, order: order),
               ),
             ),
           ),
@@ -820,6 +698,11 @@ class _More extends StatelessWidget {
           Icons.calendar_month_outlined,
           'Daily plan',
           () => openScreen(context, DailyPlanScreen(store: store)),
+        ),
+        item(
+          Icons.receipt_long_outlined,
+          'Payment receipt review',
+          () => openScreen(context, PaymentReceiptReviewScreen(store: store)),
         ),
         item(
           Icons.receipt_long_outlined,

@@ -1,30 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'owner_home.dart';
+import 'owner_ui.dart';
 import 'owner_store.dart';
 
 const _demoEmail = 'owner@demo.local';
 const _demoPassword = 'demo1234';
-
-void _open(BuildContext context, Widget screen) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
-
-Widget _primaryButton(String label, VoidCallback onPressed) => SizedBox(
-  width: double.infinity,
-  height: 46,
-  child: FilledButton(
-    onPressed: onPressed,
-    style: FilledButton.styleFrom(
-      backgroundColor: mint,
-      foregroundColor: ink,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ),
-    child: Text(
-      label,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-    ),
-  ),
-);
 
 class OwnerSignInScreen extends StatefulWidget {
   const OwnerSignInScreen({super.key, required this.store});
@@ -34,7 +15,7 @@ class OwnerSignInScreen extends StatefulWidget {
 }
 
 class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
-  final _email = TextEditingController(text: 'owner@jejarhalus.example');
+  final _email = TextEditingController(text: 'owner@jejarihalus.example');
   final _password = TextEditingController(text: 'demo1234');
   bool _hidePassword = true;
   String? _error;
@@ -49,7 +30,7 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
   void _signIn() {
     // Demo credentials for this UI prototype. Replace with Firebase Authentication.
     if (_email.text.trim() != _demoEmail &&
-            _email.text.trim() != 'owner@jejarhalus.example' ||
+            _email.text.trim() != 'owner@jejarihalus.example' ||
         _password.text != _demoPassword) {
       setState(() => _error = 'Please check your email and password.');
       return;
@@ -188,7 +169,7 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
-                hintText: 'owner@jejarhalus.example',
+                hintText: 'owner@jejarihalus.example',
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(
@@ -263,396 +244,9 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
                 ),
               ),
             const Spacer(),
-            _primaryButton('Sign In', _signIn),
+            primaryButton('Sign In', _signIn),
           ],
         ),
-      ),
-    ),
-  );
-}
-
-class OrderDetailsScreen extends StatelessWidget {
-  const OrderDetailsScreen({
-    super.key,
-    required this.store,
-    required this.order,
-  });
-  final OwnerStore store;
-  final Order order;
-
-  Future<void> _updateStatus(BuildContext context) async {
-    final next = store.nextStatus(order);
-    if (next == null) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          'Send a sweet update?',
-          style: TextStyle(color: rose, fontWeight: FontWeight.w800),
-        ),
-        content: Text(
-          'Change the order status from “${order.status}” to “$next”? The customer will see the updated status.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Go Back'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Confirm & Save'),
-          ),
-        ],
-      ),
-    );
-    if (confirm == true) store.advance(order);
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: cream,
-    appBar: AppBar(
-      backgroundColor: cream,
-      surfaceTintColor: cream,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new, size: 17),
-        onPressed: () => Navigator.pop(context),
-      ),
-      title: const Text(
-        'Order Details',
-        style: TextStyle(
-          color: rose,
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    ),
-    body: ListenableBuilder(
-      listenable: store,
-      builder: (context, _) {
-        final next = store.nextStatus(order);
-        return Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(14, 3, 14, 15),
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        order.reference,
-                        style: const TextStyle(fontSize: 10, color: ink),
-                      ),
-                      statusPill(order.status),
-                    ],
-                  ),
-                  SoftCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.person_outline,
-                              color: rose,
-                              size: 19,
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                '${order.customer} · Guest',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          order.phone,
-                          style: const TextStyle(fontSize: 9, color: muted),
-                        ),
-                        Text(
-                          '${orderKind(order)} · ${dateLabel(order.requiredDate)}',
-                          style: const TextStyle(fontSize: 9, color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SoftCard(
-                    child: Column(
-                      children: [
-                        for (final item in order.items.entries)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: blush,
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                  child: const Icon(
-                                    Icons.cake_outlined,
-                                    color: rose,
-                                    size: 19,
-                                  ),
-                                ),
-                                const SizedBox(width: 9),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.key,
-                                        style: const TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${money((item.key.contains('Strawberry')
-                                            ? 68
-                                            : item.key.contains('Vanilla')
-                                            ? 24
-                                            : 75).toDouble())} × ${item.value}',
-                                        style: const TextStyle(
-                                          fontSize: 8,
-                                          color: muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  money(
-                                    ((item.key.contains('Strawberry')
-                                                ? 68
-                                                : item.key.contains('Vanilla')
-                                                ? 24
-                                                : 75) *
-                                            item.value)
-                                        .toDouble(),
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const Divider(color: line),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Subtotal',
-                              style: TextStyle(fontSize: 9, color: muted),
-                            ),
-                            Text(
-                              money(order.total),
-                              style: const TextStyle(fontSize: 9),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Total',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              money(order.total),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (order.isQr)
-                    SoftCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'QR receipt · RM192.00',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: cream,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(
-                                  Icons.insert_drive_file_outlined,
-                                  color: muted,
-                                ),
-                                SizedBox(width: 9),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'receipt_192.jpg',
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Sample · QR payment receipt',
-                                        style: TextStyle(
-                                          fontSize: 8,
-                                          color: muted,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Review receipt ↗',
-                                        style: TextStyle(
-                                          fontSize: 8,
-                                          color: rose,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(Icons.check, color: muted, size: 17),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  SoftCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Status history',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final label in [
-                          Status.received,
-                          if (order.isQr) Status.awaitingPayment,
-                          Status.confirmed,
-                          if (order.status == Status.preparing ||
-                              order.status == Status.readyForPickup ||
-                              order.status == Status.outForDelivery ||
-                              order.status == Status.completed)
-                            Status.preparing,
-                          if (order.status == Status.readyForPickup ||
-                              order.status == Status.outForDelivery ||
-                              order.status == Status.completed)
-                            order.isDelivery
-                                ? Status.outForDelivery
-                                : Status.readyForPickup,
-                          if (order.status == Status.completed)
-                            Status.completed,
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 5),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.circle, size: 6, color: rose),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    label,
-                                    style: const TextStyle(
-                                      fontSize: 8,
-                                      color: muted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (next != null ||
-                order.status == Status.received ||
-                order.status == Status.awaitingPayment)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                child: _primaryButton(
-                  order.status == Status.received
-                      ? 'Accept Order'
-                      : order.status == Status.awaitingPayment
-                      ? 'Confirm Payment'
-                      : 'Update Order Status',
-                  () {
-                    if (order.status == Status.received)
-                      store.accept(order);
-                    else if (order.status == Status.awaitingPayment)
-                      store.verifyReceipt(order);
-                    else
-                      _updateStatus(context);
-                  },
-                ),
-              ),
-          ],
-        );
-      },
-    ),
-  );
-}
-
-class TrackingScreen extends StatelessWidget {
-  const TrackingScreen({super.key, required this.store});
-  final OwnerStore store;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: cream,
-    appBar: AppBar(title: const Text('My orders')),
-    body: ListenableBuilder(
-      listenable: store,
-      builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (final order in store.orders)
-            SoftCard(
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(order.reference),
-                subtitle: Text(order.status),
-                trailing: const Icon(Icons.chevron_right),
-              ),
-            ),
-        ],
       ),
     ),
   );
@@ -686,7 +280,7 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _primaryButton('Plan for ${dateLabel(_day)}', _pickDate),
+          primaryButton('Plan for ${dateLabel(_day)}', _pickDate),
           for (final product in widget.store.products)
             Padding(
               key: ValueKey('$product-${_day.toIso8601String()}'),

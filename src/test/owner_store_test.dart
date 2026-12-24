@@ -32,4 +32,56 @@ void main() {
     store.accept(store.orders.last);
     expect(store.planned(product, day) - store.accepted(product, day), 8);
   });
+
+  test('Owner can reject an incoming order and retain the reason', () {
+    final order = store.orders.last;
+    store.reject(order, reason: 'Fully booked for that date');
+    expect(order.status, Status.rejected);
+    expect(order.rejectionReason, 'Fully booked for that date');
+    expect(store.rejectedOrders, contains(order));
+  });
+
+  test('Owner can add and edit product details', () {
+    store.saveProduct(
+      null,
+      'Lemon Tart',
+      18,
+      true,
+      description: 'Fresh lemon tart',
+      stock: 6,
+    );
+    final product = store.catalogue.last;
+    expect(product.name, 'Lemon Tart');
+    expect(product.stock, 6);
+    store.saveProduct(
+      product,
+      'Mini Lemon Tart',
+      20,
+      false,
+      description: 'Updated recipe',
+      stock: 3,
+    );
+    expect(product.name, 'Mini Lemon Tart');
+    expect(product.price, 20);
+    expect(product.isAvailable, isFalse);
+    expect(product.stock, 3);
+  });
+
+  test('Receipt approval confirms the QR order', () {
+    final order = store.orders.first;
+    expect(order.receiptStatus, ReceiptStatus.pending);
+    store.verifyReceipt(order);
+    expect(order.receiptStatus, ReceiptStatus.approved);
+    expect(order.status, Status.confirmed);
+  });
+
+  test('Rejecting a payment receipt rejects its order', () {
+    final order = store.orders.first;
+    store.rejectReceipt(order, reason: 'Payment amount does not match');
+    expect(order.receiptStatus, ReceiptStatus.rejected);
+    expect(order.status, Status.rejected);
+    expect(order.rejectionReason, 'Payment amount does not match');
+  });
 }
+
+// Owner-side product and rejection workflows.
