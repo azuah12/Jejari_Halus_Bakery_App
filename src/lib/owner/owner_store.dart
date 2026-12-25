@@ -249,8 +249,10 @@ class OwnerStore extends ChangeNotifier {
     return 0;
   }
 
+  bool canAccept(Order order) => order.status == Status.received;
+
   void accept(Order order) {
-    if (order.status != Status.received) return;
+    if (!canAccept(order)) return;
     _move(order, order.isQr ? Status.awaitingPayment : Status.confirmed);
   }
 

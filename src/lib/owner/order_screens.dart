@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'owner_store.dart';
 import 'owner_ui.dart';
+import '../services/order_decision_service.dart';
 
 const _small = TextStyle(fontSize: 11, color: muted);
 const _bold = TextStyle(fontWeight: FontWeight.w700);
@@ -13,10 +14,12 @@ class OrderDetailsScreen extends StatelessWidget {
     super.key,
     required this.store,
     required this.order,
+    required this.decisionService,
   });
 
   final OwnerStore store;
   final Order order;
+  final OrderDecisionService decisionService;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +115,24 @@ class OrderDetailsScreen extends StatelessWidget {
 
   Widget? _bottom(BuildContext context) {
     if (order.status == Status.received) {
-      return primaryButton('Accept Order', () => store.accept(order));
+      return ListenableBuilder(
+        listenable: decisionService,
+        builder: (context, _) => primaryButton(
+          decisionService.isSaving(order) ? 'Saving...' : 'Accept Order',
+          decisionService.isSaving(order)
+              ? null
+              : () async {
+                  final result = await decisionService.accept(order);
+                  if (result != OrderDecisionResult.saved && context.mounted) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(content: Text(_decisionMessage(result))),
+                      );
+                  }
+                },
+        ),
+      );
     }
     if (order.status == Status.awaitingPayment) {
       return primaryButton(
@@ -172,6 +192,14 @@ class OrderDetailsScreen extends StatelessWidget {
     ],
   );
 }
+
+String _decisionMessage(OrderDecisionResult result) => switch (result) {
+  OrderDecisionResult.saveFailed =>
+    'Could not save this decision. The order is unchanged. Please retry.',
+  OrderDecisionResult.alreadySaving => 'This order decision is already saving.',
+  OrderDecisionResult.notAllowed => 'This order has already been decided.',
+  OrderDecisionResult.saved => '',
+};
 
 /// Order Status Update: pick the next step and confirm it.
 class OrderStatusUpdateScreen extends StatelessWidget {
