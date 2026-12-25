@@ -5,6 +5,7 @@ import 'owner_screens.dart';
 import 'owner_store.dart';
 import 'owner_ui.dart';
 import 'product_form_screen.dart';
+import '../services/order_decision_service.dart';
 
 class OwnerHome extends StatefulWidget {
   const OwnerHome({super.key, required this.store});
@@ -16,6 +17,17 @@ class OwnerHome extends StatefulWidget {
 class _OwnerHomeState extends State<OwnerHome> {
   int _tab = 0;
   int _orderTab = 0;
+  late final _decisionService = OrderDecisionService(
+    store: widget.store,
+    repository: InMemoryOrderDecisionRepository(),
+  );
+
+  @override
+  void dispose() {
+    _decisionService.dispose();
+    super.dispose();
+  }
+
   void _showOrders(int tab) => setState(() {
     _tab = 2;
     _orderTab = tab;
@@ -30,10 +42,15 @@ class _OwnerHomeState extends State<OwnerHome> {
         builder: (context, _) => IndexedStack(
           index: _tab,
           children: [
-            _Dashboard(store: widget.store, showOrders: _showOrders),
+            _Dashboard(
+              store: widget.store,
+              decisionService: _decisionService,
+              showOrders: _showOrders,
+            ),
             _Products(store: widget.store),
             _Orders(
               store: widget.store,
+              decisionService: _decisionService,
               tab: _orderTab,
               onTab: (v) => setState(() => _orderTab = v),
             ),
@@ -68,8 +85,13 @@ class _OwnerHomeState extends State<OwnerHome> {
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.store, required this.showOrders});
+  const _Dashboard({
+    required this.store,
+    required this.decisionService,
+    required this.showOrders,
+  });
   final OwnerStore store;
+  final OrderDecisionService decisionService;
   final ValueChanged<int> showOrders;
 
   @override
@@ -203,7 +225,11 @@ class _Dashboard extends StatelessWidget {
           SoftCard(
             onTap: () => openScreen(
               context,
-              OrderDetailsScreen(store: store, order: order),
+              OrderDetailsScreen(
+                store: store,
+                order: order,
+                decisionService: decisionService,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,8 +480,14 @@ class _ProductsState extends State<_Products> {
 }
 
 class _Orders extends StatelessWidget {
-  const _Orders({required this.store, required this.tab, required this.onTab});
+  const _Orders({
+    required this.store,
+    required this.decisionService,
+    required this.tab,
+    required this.onTab,
+  });
   final OwnerStore store;
+  final OrderDecisionService decisionService;
   final int tab;
   final ValueChanged<int> onTab;
   @override
@@ -500,84 +532,70 @@ class _Orders extends StatelessWidget {
               ),
             ),
           ),
-        for (final order in groups[tab]) _OrderCard(store: store, order: order),
+        for (final order in groups[tab])
+          _OrderCard(
+            store: store,
+            order: order,
+            decisionService: decisionService,
+          ),
       ],
     );
   }
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.store, required this.order});
+  const _OrderCard({
+    required this.store,
+    required this.order,
+    required this.decisionService,
+  });
   final OwnerStore store;
   final Order order;
-  Widget _action(String label, Color color, VoidCallback onPressed) => Expanded(
-    child: SizedBox(
-      height: 37,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: ink,
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
-          ),
-        ),
-        child: Text(label, style: const TextStyle(fontSize: 10)),
-      ),
-    ),
-  );
-  Future<void> _confirmReject(
-    BuildContext context,
-    OwnerStore store,
-    Order order,
-  ) async {
-    final reason = TextEditingController();
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        backgroundColor: cream,
-        title: const Text(
-          'Reject this order?',
-          style: TextStyle(color: rose, fontWeight: FontWeight.w800),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Are you sure you want to reject ${order.reference}?'),
-            const SizedBox(height: 10),
-            TextField(
-              controller: reason,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Reason (optional)',
-                hintText: 'e.g. Unable to fulfil this order',
+  final OrderDecisionService decisionService;
+  Widget _action(String label, Color color, VoidCallback? onPressed) =>
+      Expanded(
+        child: SizedBox(
+          height: 37,
+          child: FilledButton(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              backgroundColor: color,
+              foregroundColor: ink,
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
               ),
             ),
-          ],
+            child: Text(label, style: const TextStyle(fontSize: 10)),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Keep Order'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: rose),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Confirm Reject'),
-          ),
-        ],
-      ),
+      );
+  Future<void> _accept(BuildContext context) async {
+    final result = await decisionService.accept(order);
+    if (result != OrderDecisionResult.saved && context.mounted) {
+      _showDecisionError(context, result);
+    }
+  }
+
+  Future<void> _confirmReject(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          _RejectOrderDialog(order: order, decisionService: decisionService),
     );
-    if (yes == true) store.reject(order, reason: reason.text);
-    reason.dispose();
   }
 
   @override
   Widget build(BuildContext context) => SoftCard(
-    onTap: () =>
-        openScreen(context, OrderDetailsScreen(store: store, order: order)),
+    onTap: () => openScreen(
+      context,
+      OrderDetailsScreen(
+        store: store,
+        order: order,
+        decisionService: decisionService,
+      ),
+    ),
     padding: const EdgeInsets.all(11),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,16 +652,29 @@ class _OrderCard extends StatelessWidget {
         if (order.status == Status.received)
           Padding(
             padding: const EdgeInsets.only(top: 9),
-            child: Row(
-              children: [
-                _action('Accept Order', mint, () => store.accept(order)),
-                const SizedBox(width: 8),
-                _action(
-                  'Reject Order',
-                  blush,
-                  () => _confirmReject(context, store, order),
-                ),
-              ],
+            child: ListenableBuilder(
+              listenable: decisionService,
+              builder: (context, _) => Row(
+                children: [
+                  _action(
+                    decisionService.isSaving(order)
+                        ? 'Saving...'
+                        : 'Accept Order',
+                    mint,
+                    decisionService.isSaving(order)
+                        ? null
+                        : () => _accept(context),
+                  ),
+                  const SizedBox(width: 8),
+                  _action(
+                    'Reject Order',
+                    blush,
+                    decisionService.isSaving(order)
+                        ? null
+                        : () => _confirmReject(context),
+                  ),
+                ],
+              ),
             ),
           ),
         if (order.status == Status.rejected && order.rejectionReason.isNotEmpty)
@@ -661,13 +692,119 @@ class _OrderCard extends StatelessWidget {
               'View Order Details',
               () => openScreen(
                 context,
-                OrderDetailsScreen(store: store, order: order),
+                OrderDetailsScreen(
+                  store: store,
+                  order: order,
+                  decisionService: decisionService,
+                ),
               ),
             ),
           ),
       ],
     ),
   );
+}
+
+class _RejectOrderDialog extends StatefulWidget {
+  const _RejectOrderDialog({
+    required this.order,
+    required this.decisionService,
+  });
+
+  final Order order;
+  final OrderDecisionService decisionService;
+
+  @override
+  State<_RejectOrderDialog> createState() => _RejectOrderDialogState();
+}
+
+class _RejectOrderDialogState extends State<_RejectOrderDialog> {
+  final _reason = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    final result = await widget.decisionService.reject(
+      widget.order,
+      reason: _reason.text,
+    );
+    if (!mounted) return;
+    if (result == OrderDecisionResult.saved) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = _decisionErrorMessage(result);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: cream,
+    title: const Text(
+      'Reject this order?',
+      style: TextStyle(color: rose, fontWeight: FontWeight.w800),
+    ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Are you sure you want to reject ${widget.order.reference}?'),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _reason,
+          enabled: !_saving,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Reason (optional)',
+            hintText: 'e.g. Unable to fulfil this order',
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: const TextStyle(color: rose)),
+        ],
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: _saving ? null : () => Navigator.pop(context),
+        child: const Text('Keep Order'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: rose),
+        onPressed: _saving ? null : _submit,
+        child: Text(_saving ? 'Saving...' : 'Confirm Reject'),
+      ),
+    ],
+  );
+}
+
+String _decisionErrorMessage(OrderDecisionResult result) => switch (result) {
+  OrderDecisionResult.saveFailed =>
+    'Could not save this decision. The order is unchanged. Please retry.',
+  OrderDecisionResult.alreadySaving => 'This order decision is already saving.',
+  OrderDecisionResult.notAllowed => 'This order has already been decided.',
+  OrderDecisionResult.saved => '',
+};
+
+void _showDecisionError(BuildContext context, OrderDecisionResult result) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(_decisionErrorMessage(result))));
 }
 
 class _More extends StatelessWidget {
