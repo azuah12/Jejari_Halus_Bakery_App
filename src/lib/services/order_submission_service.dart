@@ -1,0 +1,37 @@
+import '../models/order_draft.dart';
+
+class OrderSubmissionRequest {
+  OrderSubmissionRequest({
+    required this.draft,
+    required Map<String, int> itemQuantities,
+  }) : itemQuantities = Map.unmodifiable(itemQuantities);
+
+  final OrderDraft draft;
+  final Map<String, int> itemQuantities;
+}
+
+abstract interface class OrderSubmissionService {
+  /// Returns a backend-issued reference only after a real submission succeeds.
+  Future<String> submit(OrderSubmissionRequest request);
+}
+
+class OrderSubmissionUnavailable implements Exception {
+  const OrderSubmissionUnavailable();
+
+  String get customerMessage =>
+      'Order submission is not configured. Your order has NOT been submitted. '
+      'Your details and cart are still here.';
+
+  @override
+  String toString() => customerMessage;
+}
+
+/// Default until the separately managed backend integration is available.
+class UnconfiguredOrderSubmissionService implements OrderSubmissionService {
+  const UnconfiguredOrderSubmissionService();
+
+  @override
+  Future<String> submit(OrderSubmissionRequest request) async {
+    throw const OrderSubmissionUnavailable();
+  }
+}

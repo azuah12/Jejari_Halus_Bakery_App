@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/order_draft.dart';
+import '../models/payment_receipt.dart';
 
 class PaymentMethodsScreen extends StatefulWidget {
   final OrderDraft orderDraft;
 
-  final void Function({required String paymentMethod, XFile? receipt})
+  final void Function({required String paymentMethod, PaymentReceipt? receipt})
   onContinue;
 
   const PaymentMethodsScreen({
@@ -27,8 +28,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   static const Color darkText = Color(0xFF765C62);
 
   String _selectedMethod = 'QR Payment';
-  XFile? _receipt;
-  int? _receiptSize;
+  PaymentReceipt? _receipt;
   String? _errorMessage;
   bool _isPickingReceipt = false;
 
@@ -36,7 +36,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
 
   bool get _isQrPayment => _selectedMethod == 'QR Payment';
 
-  // Get pickup time or delivery address.
+  // Get pickup date or delivery address.
   String _getFulfilmentValue() {
     final method = widget.orderDraft.fulfilmentMethod.toLowerCase();
 
@@ -45,7 +45,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
 
       if (date == null) return 'To be confirmed';
 
-      return TimeOfDay.fromDateTime(date).format(context);
+      return MaterialLocalizations.of(context).formatFullDate(date);
     }
 
     return widget.orderDraft.deliveryAddress?.isNotEmpty == true
@@ -56,14 +56,21 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   // Get the appropriate fulfilment label.
   String _getFulfilmentLabel() {
     return widget.orderDraft.fulfilmentMethod.toLowerCase().contains('pickup')
-        ? 'Pickup Time'
+        ? 'Pickup Date'
         : 'Delivery Address';
   }
 
   // Format file size.
   String _formatFileSize(int bytes) {
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    return '${(bytes / 1000000).toStringAsFixed(2)} MB';
   }
+
+  bool get _isPickup =>
+      widget.orderDraft.fulfilmentMethod.toLowerCase().contains('pickup');
+
+  String get _cashCollectionMessage => _isPickup
+      ? 'Payment will be collected upon pickup.'
+      : 'Payment will be collected upon delivery.';
 
   // Select and validate payment receipt.
   Future<void> _pickReceipt() async {
@@ -77,34 +84,27 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
 
       if (!mounted || file == null) return;
 
-      final extension = file.name.split('.').last.toLowerCase();
-
-      if (!['jpg', 'jpeg', 'png'].contains(extension)) {
-        setState(() {
-          _receipt = null;
-          _receiptSize = null;
-          _errorMessage = 'Only JPG and PNG images are allowed.';
-        });
-        return;
-      }
-
-      const maxSize = 5 * 1024 * 1024;
       final fileSize = await file.length();
 
       if (!mounted) return;
 
-      if (fileSize > maxSize) {
-        setState(() {
-          _receipt = null;
-          _receiptSize = null;
-          _errorMessage = 'File size must not exceed 5 MB.';
-        });
+      final error = PaymentReceipt.validationError(
+        fileName: file.name,
+        mimeType: file.mimeType,
+        sizeBytes: fileSize,
+      );
+      if (error != null) {
+        setState(() => _errorMessage = error);
         return;
       }
 
       setState(() {
-        _receipt = file;
-        _receiptSize = fileSize;
+        _receipt = PaymentReceipt(
+          path: file.path,
+          fileName: file.name,
+          mimeType: file.mimeType,
+          sizeBytes: fileSize,
+        );
         _errorMessage = null;
       });
     } catch (e) {
@@ -126,21 +126,23 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   void _removeReceipt() {
     setState(() {
       _receipt = null;
-      _receiptSize = null;
       _errorMessage = null;
     });
   }
 
   // Continue to order review.
   void _reviewOrder() {
-    if (_isQrPayment && _receipt == null) {
+    if (_isQrPayment && (_receipt == null || !_receipt!.isLocallyValid)) {
       setState(() {
         _errorMessage = 'Please upload your payment receipt first.';
       });
       return;
     }
 
-    widget.onContinue(paymentMethod: _selectedMethod, receipt: _receipt);
+    widget.onContinue(
+      paymentMethod: _selectedMethod,
+      receipt: _isQrPayment ? _receipt : null,
+    );
   }
 
   // Display payment help.
@@ -149,10 +151,11 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Payment Help'),
-        content: const Text(
+        content: Text(
           'Choose QR Payment to pay using the bakery QR code '
           'and upload your receipt. Alternatively, choose '
-          'Cash on Delivery to pay when your order is delivered.',
+          'Cash on Delivery. $_cashCollectionMessage '
+          'No receipt upload is required.',
         ),
         actions: [
           TextButton(
@@ -451,7 +454,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _receipt?.name ?? 'No receipt selected',
+                        _receipt?.fileName ?? 'No receipt selected',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -464,7 +467,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                       Text(
                         _receipt == null
                             ? 'Upload your payment receipt here.'
-                            : '${_formatFileSize(_receiptSize ?? 0)} · Ready for upload',
+                            : '${_formatFileSize(_receipt!.sizeBytes)} · Local selection',
                         style: TextStyle(
                           fontSize: 9,
                           color: Colors.grey.shade600,
@@ -522,7 +525,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                   Icon(Icons.check_circle_outline, size: 14, color: rose),
                   SizedBox(width: 6),
                   Text(
-                    'Selected · Upload pending',
+                    'Selected locally · Not uploaded',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -604,9 +607,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Please prepare the exact amount. '
-            'Payment will be collected upon delivery.',
+          Text(
+            'Please prepare the exact amount. $_cashCollectionMessage',
             style: TextStyle(fontSize: 12, height: 1.6, color: darkText),
           ),
           const SizedBox(height: 8),
@@ -696,7 +698,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             height: 52,
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: _reviewOrder,
+              onPressed: _isPickingReceipt ? null : _reviewOrder,
               style: ElevatedButton.styleFrom(
                 backgroundColor: green,
                 foregroundColor: darkText,
