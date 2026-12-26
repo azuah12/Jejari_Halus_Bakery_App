@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,7 @@ abstract interface class NotificationService {
   Future<int> getUnreadCount();
   Future<void> markAsRead(String notificationId);
   Future<void> markAllAsRead();
+  Future<void> addNotification(CustomerNotification notification);
   Future<void> saveNotifications(List<CustomerNotification> notifications);
 }
 
@@ -41,6 +43,7 @@ class LocalNotificationService implements NotificationService {
 
   final NotificationPreferences preferences;
   final List<CustomerNotification> _demoNotifications;
+  Future<void> _mutationQueue = Future<void>.value();
 
   static Future<LocalNotificationService> create() async {
     final preferences = await SharedPreferences.getInstance();
@@ -50,10 +53,13 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
-  Future<List<CustomerNotification>> loadNotifications() async {
+  Future<List<CustomerNotification>> loadNotifications() =>
+      _enqueue(_loadNotifications);
+
+  Future<List<CustomerNotification>> _loadNotifications() async {
     final savedData = await preferences.getString(storageKey);
     if (savedData == null) {
-      await saveNotifications(_demoNotifications);
+      await _saveNotifications(_demoNotifications);
       return _sort(_demoNotifications);
     }
 
@@ -78,27 +84,38 @@ class LocalNotificationService implements NotificationService {
       .length;
 
   @override
-  Future<void> markAsRead(String notificationId) async {
-    final notifications = await loadNotifications();
+  Future<void> markAsRead(String notificationId) => _enqueue(() async {
+    final notifications = await _loadNotifications();
     final index = notifications.indexWhere((item) => item.id == notificationId);
     if (index == -1 || notifications[index].isRead) return;
 
     notifications[index] = notifications[index].copyWith(isRead: true);
-    await saveNotifications(notifications);
-  }
+    await _saveNotifications(notifications);
+  });
 
   @override
-  Future<void> markAllAsRead() async {
-    final notifications = await loadNotifications();
-    await saveNotifications(
+  Future<void> markAllAsRead() => _enqueue(() async {
+    final notifications = await _loadNotifications();
+    await _saveNotifications(
       notifications
           .map((notification) => notification.copyWith(isRead: true))
           .toList(),
     );
-  }
+  });
 
   @override
-  Future<void> saveNotifications(
+  Future<void> addNotification(CustomerNotification notification) =>
+      _enqueue(() async {
+        final notifications = await _loadNotifications();
+        if (notifications.any((saved) => saved.id == notification.id)) return;
+        await _saveNotifications([...notifications, notification]);
+      });
+
+  @override
+  Future<void> saveNotifications(List<CustomerNotification> notifications) =>
+      _enqueue(() => _saveNotifications(notifications));
+
+  Future<void> _saveNotifications(
     List<CustomerNotification> notifications,
   ) async {
     final ids = <String>{};
@@ -111,7 +128,17 @@ class LocalNotificationService implements NotificationService {
     final json = jsonEncode(
       notifications.map((notification) => notification.toJson()).toList(),
     );
-    await preferences.setString(storageKey, json);
+    final saved = await preferences.setString(storageKey, json);
+    if (!saved) throw StateError('Notifications could not be saved locally.');
+  }
+
+  Future<T> _enqueue<T>(Future<T> Function() operation) {
+    final result = _mutationQueue.then<T>((_) => operation());
+    _mutationQueue = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return result;
   }
 
   List<CustomerNotification> _sort(List<CustomerNotification> notifications) =>

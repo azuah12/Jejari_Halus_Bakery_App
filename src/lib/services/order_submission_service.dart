@@ -11,7 +11,7 @@ class OrderSubmissionRequest {
 }
 
 abstract interface class OrderSubmissionService {
-  /// Returns a backend-issued reference only after a real submission succeeds.
+  /// Returns an order reference only after the configured submission succeeds.
   Future<String> submit(OrderSubmissionRequest request);
 }
 

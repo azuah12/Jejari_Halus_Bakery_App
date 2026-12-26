@@ -27,18 +27,39 @@ class StatusEvent {
   final DateTime time;
 }
 
+/// Typed record of a real status transition, separate from owner-facing text.
+class OrderStatusChangeEvent {
+  const OrderStatusChangeEvent({
+    required this.id,
+    required this.orderReference,
+    required this.status,
+    required this.occurredAt,
+  });
+
+  final String id;
+  final String orderReference;
+  final String status;
+  final DateTime occurredAt;
+}
+
 class Product {
   Product(
     this.name,
     this.price, {
+    String? id,
     this.description = '',
     this.stock = 0,
     this.isAvailable = true,
     this.category = 'Cakes',
     this.image,
     this.imageName,
-  });
+  }) : id = id ?? _newProductId();
 
+  static int _generatedId = 0;
+  static String _newProductId() =>
+      'owner-product-${DateTime.now().microsecondsSinceEpoch}-${_generatedId++}';
+
+  final String id;
   String category;
   Uint8List? image;
   String? imageName;
@@ -59,6 +80,7 @@ class Order {
     required this.requiredDate,
     this.isPreorder = false,
     this.isDelivery = false,
+    this.deliveryAddress,
     this.isQr = false,
     this.status = Status.received,
     this.receiptFileName = 'receipt_192.jpg',
@@ -84,6 +106,7 @@ class Order {
   final DateTime requiredDate;
   final bool isPreorder;
   final bool isDelivery;
+  final String? deliveryAddress;
   final bool isQr;
   String status;
   String receiptFileName;
@@ -124,26 +147,48 @@ class OwnerStore extends ChangeNotifier {
 
   final List<Order> orders;
   final Map<String, int> _plans = {};
+  final List<OrderStatusChangeEvent> _statusChangeEvents = [];
+  int _statusChangeSequence = 0;
+
+  List<OrderStatusChangeEvent> get statusChangeEvents =>
+      List.unmodifiable(_statusChangeEvents);
 
   /// In-app messages shown to the customer (FR-11).
   final List<String> notifications = [];
+
+  /// Adds a customer submission without applying any owner status transition.
+  /// New orders are already created with [Status.received] and their initial
+  /// history event by [Order].
+  void addSubmittedOrder(Order order) {
+    if (order.status != Status.received) {
+      throw ArgumentError.value(order.status, 'order.status');
+    }
+    if (orders.any((existing) => existing.reference == order.reference)) {
+      throw StateError('An order with reference ${order.reference} exists.');
+    }
+    orders.insert(0, order);
+    notifyListeners();
+  }
 
   final List<Product> catalogue = [
     Product(
       'Strawberry Cloud Cake',
       68,
+      id: '1',
       description: 'Soft vanilla sponge with strawberry cream.',
       stock: 8,
     ),
     Product(
       'Chocolate Fudge Cake',
       75,
+      id: '2',
       description: 'Rich chocolate cake with fudge topping.',
       stock: 5,
     ),
     Product(
       'Vanilla Cupcake Box (6)',
       24,
+      id: '3',
       category: 'Cupcakes',
       description: 'Six fluffy vanilla cupcakes.',
       stock: 12,
@@ -151,6 +196,7 @@ class OwnerStore extends ChangeNotifier {
     Product(
       'Macaron Box (6)',
       30,
+      id: '4',
       category: 'Macarons',
       description: 'Six assorted handmade macarons.',
       stock: 0,
@@ -177,6 +223,9 @@ class OwnerStore extends ChangeNotifier {
     bool open, {
     String description = '',
     int stock = 0,
+    String? category,
+    Uint8List? image,
+    String? imageName,
   }) {
     if (name.trim().isEmpty || price <= 0 || stock < 0) return;
     if (existing == null) {
@@ -184,9 +233,12 @@ class OwnerStore extends ChangeNotifier {
         Product(
           name.trim(),
           price,
+          category: category ?? 'Cakes',
           description: description.trim(),
           stock: stock,
           isAvailable: open,
+          image: image,
+          imageName: imageName,
         ),
       );
     } else {
@@ -195,7 +247,10 @@ class OwnerStore extends ChangeNotifier {
         ..price = price
         ..description = description.trim()
         ..stock = stock
-        ..isAvailable = open;
+        ..isAvailable = open
+        ..category = category ?? existing.category
+        ..image = image ?? existing.image
+        ..imageName = imageName ?? existing.imageName;
     }
     notifyListeners();
   }
@@ -206,9 +261,29 @@ class OwnerStore extends ChangeNotifier {
   }
 
   void _move(Order order, String status) {
+    final now = DateTime.now();
+
+    final previous = _statusChangeEvents.isEmpty
+        ? null
+        : _statusChangeEvents.last.occurredAt;
+
+    final occurredAt = previous != null && !now.isAfter(previous)
+        ? previous.add(const Duration(microseconds: 1))
+        : now;
+
     order.status = status;
-    order.history.add(StatusEvent(status, DateTime.now()));
+    order.history.add(StatusEvent(status, occurredAt));
     notifications.insert(0, 'Order ${order.reference}: $status');
+
+    _statusChangeEvents.add(
+      OrderStatusChangeEvent(
+        id: 'owner-status-${++_statusChangeSequence}',
+        orderReference: order.reference,
+        status: status,
+        occurredAt: occurredAt,
+      ),
+    );
+
     notifyListeners();
   }
 
