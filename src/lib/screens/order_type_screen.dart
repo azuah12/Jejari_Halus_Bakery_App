@@ -1,9 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../data/cart.dart';
+import '../data/product_store.dart';
+import '../owner/owner_screens.dart';
+import '../owner/owner_store.dart';
+import '../services/notification_service.dart';
+import '../services/order_submission_service.dart';
+import 'catalogue_screen.dart';
 import '../widgets/order_type_card.dart';
 
 class OrderTypeScreen extends StatefulWidget {
-  const OrderTypeScreen({super.key});
+  const OrderTypeScreen({
+    super.key,
+    required this.store,
+    required this.cart,
+    required this.ownerStore,
+    required this.notificationService,
+    required this.submissionService,
+  });
+
+  final ProductStore store;
+  final Cart cart;
+  final OwnerStore ownerStore;
+  final NotificationService notificationService;
+  final OrderSubmissionService submissionService;
 
   @override
   State<OrderTypeScreen> createState() => _OrderTypeScreenState();
@@ -25,12 +45,17 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
   }
 
   void continueOrder() {
-    final message = selectedOrderType == 'immediate'
-        ? 'Immediate Order selected'
-        : 'Advance Preorder selected';
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => HomeScreen(
+          store: widget.store,
+          cart: widget.cart,
+          orderType: selectedOrderType,
+          notificationService: widget.notificationService,
+          submissionService: widget.submissionService,
+        ),
+      ),
+    );
   }
 
   @override
@@ -153,7 +178,23 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                OwnerSignInScreen(store: widget.ownerStore),
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: muted,
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        child: const Text('Bakery Owner? Sign In'),
+                      ),
+                      const SizedBox(height: 4),
                     ],
                   ),
                 ),

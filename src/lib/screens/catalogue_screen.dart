@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../checkout/cart_screen.dart';
 import '../data/cart.dart';
 import '../data/product_store.dart';
+import '../services/notification_service.dart';
+import '../services/order_submission_service.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/style.dart';
+import 'find_my_treat_screen.dart';
+import 'notifications_screen.dart';
 
 const _filters = ['All treats', ...categories];
 
@@ -11,14 +16,126 @@ void _openCatalogue(
   BuildContext context,
   ProductStore store,
   Cart cart, [
+  String orderType = 'immediate',
+  NotificationService? notificationService,
+  OrderSubmissionService submissionService =
+      const UnconfiguredOrderSubmissionService(),
   int filter = 0,
 ]) {
   Navigator.push(
     context,
     MaterialPageRoute<void>(
-      builder: (_) =>
-          CatalogueScreen(store: store, cart: cart, initialFilter: filter),
+      builder: (_) => CatalogueScreen(
+        store: store,
+        cart: cart,
+        orderType: orderType,
+        notificationService: notificationService,
+        submissionService: submissionService,
+        initialFilter: filter,
+      ),
     ),
+  );
+}
+
+Future<void> _openCustomerTab(
+  BuildContext context, {
+  required int selected,
+  required int destination,
+  required ProductStore store,
+  required Cart cart,
+  required String orderType,
+  required NotificationService? notificationService,
+  required OrderSubmissionService submissionService,
+}) async {
+  if (destination == selected) return;
+
+  final navigator = Navigator.of(context);
+  if (destination == 0) {
+    navigator.popUntil((route) => route.isFirst);
+    return;
+  }
+
+  if (destination == 3 && notificationService == null) {
+    notificationService = await LocalNotificationService.create();
+    if (!context.mounted) return;
+  }
+
+  final Widget screen = switch (destination) {
+    1 => CatalogueScreen(
+      store: store,
+      cart: cart,
+      orderType: orderType,
+      notificationService: notificationService,
+      submissionService: submissionService,
+    ),
+    2 => CartScreen(
+      cart: cart,
+      store: store,
+      orderType: orderType,
+      submissionService: submissionService,
+    ),
+    3 => NotificationsScreen(
+      service: notificationService!,
+      nav: _customerBar(
+        context,
+        3,
+        cart,
+        (destination) => _openCustomerTabFromNotifications(
+          navigator,
+          destination: destination,
+          store: store,
+          cart: cart,
+          orderType: orderType,
+          notificationService: notificationService!,
+          submissionService: submissionService,
+        ),
+      ),
+    ),
+    _ => throw ArgumentError.value(destination, 'destination'),
+  };
+
+  navigator.pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => screen),
+    (route) => route.isFirst,
+  );
+}
+
+void _openCustomerTabFromNotifications(
+  NavigatorState navigator, {
+  required int destination,
+  required ProductStore store,
+  required Cart cart,
+  required String orderType,
+  required NotificationService notificationService,
+  required OrderSubmissionService submissionService,
+}) {
+  if (destination == 3) return;
+
+  if (destination == 0) {
+    navigator.popUntil((route) => route.isFirst);
+    return;
+  }
+
+  final Widget screen = switch (destination) {
+    1 => CatalogueScreen(
+      store: store,
+      cart: cart,
+      orderType: orderType,
+      notificationService: notificationService,
+      submissionService: submissionService,
+    ),
+    2 => CartScreen(
+      cart: cart,
+      store: store,
+      orderType: orderType,
+      submissionService: submissionService,
+    ),
+    _ => throw ArgumentError.value(destination, 'destination'),
+  };
+
+  navigator.pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => screen),
+    (route) => route.isFirst,
   );
 }
 
@@ -26,7 +143,7 @@ Widget _customerBar(
   BuildContext context,
   int selected,
   Cart cart,
-  ValueChanged<int> onOpen,
+  ValueChanged<int> onTap,
 ) => ListenableBuilder(
   listenable: cart,
   builder: (context, _) => BottomBar(
@@ -40,10 +157,7 @@ Widget _customerBar(
       ),
       (Icons.notifications_none, 'Notifications'),
     ],
-    onTap: (i) {
-      if (i == selected) return;
-      i < 2 ? onOpen(i) : comingSoon(context);
-    },
+    onTap: onTap,
   ),
 );
 
@@ -51,8 +165,18 @@ Widget _customerBar(
 class HomeScreen extends StatelessWidget {
   final ProductStore store;
   final Cart cart;
+  final String orderType;
+  final NotificationService? notificationService;
+  final OrderSubmissionService submissionService;
 
-  const HomeScreen({super.key, required this.store, required this.cart});
+  const HomeScreen({
+    super.key,
+    required this.store,
+    required this.cart,
+    this.orderType = 'immediate',
+    this.notificationService,
+    this.submissionService = const UnconfiguredOrderSubmissionService(),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +188,16 @@ class HomeScreen extends StatelessWidget {
         context,
         0,
         cart,
-        (_) => _openCatalogue(context, store, cart),
+        (destination) => _openCustomerTab(
+          context,
+          selected: 0,
+          destination: destination,
+          store: store,
+          cart: cart,
+          orderType: orderType,
+          notificationService: notificationService,
+          submissionService: submissionService,
+        ),
       ),
       child: ListenableBuilder(
         listenable: store,
@@ -86,7 +219,14 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 10),
               TextField(
                 readOnly: true,
-                onTap: () => _openCatalogue(context, store, cart),
+                onTap: () => _openCatalogue(
+                  context,
+                  store,
+                  cart,
+                  orderType,
+                  notificationService,
+                  submissionService,
+                ),
                 decoration: fieldStyle(
                   'Find a little happiness...',
                   icon: Icons.search,
@@ -140,13 +280,28 @@ class HomeScreen extends StatelessWidget {
               Chips(
                 labels: _filters,
                 selected: 0,
-                onSelected: (i) => _openCatalogue(context, store, cart, i),
+                onSelected: (i) => _openCatalogue(
+                  context,
+                  store,
+                  cart,
+                  orderType,
+                  notificationService,
+                  submissionService,
+                  i,
+                ),
               ),
               Row(
                 children: [
                   Expanded(child: Text('Our Best Sellers', style: heading(20))),
                   TextButton(
-                    onPressed: () => _openCatalogue(context, store, cart),
+                    onPressed: () => _openCatalogue(
+                      context,
+                      store,
+                      cart,
+                      orderType,
+                      notificationService,
+                      submissionService,
+                    ),
                     child: const Text('See all'),
                   ),
                 ],
@@ -161,7 +316,22 @@ class HomeScreen extends StatelessWidget {
                   subtitle: const Text(
                     'Find Your Perfect Cake with our AI concept',
                   ),
-                  onTap: () => comingSoon(context),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => FindMyTreatScreen(
+                        store: store,
+                        onBrowseCatalogue: () => _openCatalogue(
+                          context,
+                          store,
+                          cart,
+                          orderType,
+                          notificationService,
+                          submissionService,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -176,12 +346,18 @@ class HomeScreen extends StatelessWidget {
 class CatalogueScreen extends StatefulWidget {
   final ProductStore store;
   final Cart cart;
+  final String orderType;
+  final NotificationService? notificationService;
+  final OrderSubmissionService submissionService;
   final int initialFilter;
 
   const CatalogueScreen({
     super.key,
     required this.store,
     required this.cart,
+    this.orderType = 'immediate',
+    this.notificationService,
+    this.submissionService = const UnconfiguredOrderSubmissionService(),
     this.initialFilter = 0,
   });
 
@@ -198,7 +374,21 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
     return AppPage(
       title: 'Find Your Perfect Cake',
       showHelp: true,
-      nav: _customerBar(context, 1, widget.cart, (_) => Navigator.pop(context)),
+      nav: _customerBar(
+        context,
+        1,
+        widget.cart,
+        (destination) => _openCustomerTab(
+          context,
+          selected: 1,
+          destination: destination,
+          store: widget.store,
+          cart: widget.cart,
+          orderType: widget.orderType,
+          notificationService: widget.notificationService,
+          submissionService: widget.submissionService,
+        ),
+      ),
       child: ListenableBuilder(
         listenable: widget.store,
         builder: (context, _) {

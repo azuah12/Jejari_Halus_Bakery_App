@@ -4,6 +4,7 @@ import '../data/cart.dart';
 import '../data/product_store.dart';
 import '../models/order_draft.dart';
 import '../screens/payment_methods_screen.dart';
+import '../services/order_submission_service.dart';
 import '../widgets/style.dart';
 import 'checkout_logic.dart';
 import 'review_screen.dart';
@@ -16,12 +17,14 @@ class CheckoutScreen extends StatefulWidget {
     required this.store,
     required this.orderType,
     this.requiredDate,
+    this.submissionService = const UnconfiguredOrderSubmissionService(),
   });
 
   final Cart cart;
   final ProductStore store;
   final String orderType;
   final DateTime? requiredDate;
+  final OrderSubmissionService submissionService;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -68,6 +71,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 cart: widget.cart,
                 store: widget.store,
+                submissionService: widget.submissionService,
               ),
             ),
           ),

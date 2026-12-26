@@ -81,12 +81,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _available,
       description: _description.text,
       stock: existing?.stock ?? 0,
+      category: _category,
+      image: _image,
+      imageName: _imageName,
     );
     final product = existing ?? widget.store.catalogue.last;
-    product
-      ..category = _category!
-      ..image = _image
-      ..imageName = _imageName;
     setState(() {
       _product = product;
       _saved = 'Product saved. $name is ${money(price)} in the catalogue.';

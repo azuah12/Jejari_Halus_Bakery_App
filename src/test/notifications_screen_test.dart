@@ -109,4 +109,32 @@ void main() {
       Colors.white,
     );
   });
+
+  testWidgets('Mark all as read updates all notification cards and count', (
+    tester,
+  ) async {
+    final service = LocalNotificationService(
+      preferences: _MemoryNotificationPreferences(),
+      demoNotifications: const [],
+    );
+    await service.saveNotifications([
+      _notification('first', 'JH-301', DateTime(2026, 12, 24)),
+      _notification('second', 'JH-302', DateTime(2026, 12, 23)),
+    ]);
+
+    await tester.pumpWidget(_app(service));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark all as read'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 unread'), findsOneWidget);
+    for (final id in ['first', 'second']) {
+      expect(
+        tester
+            .widget<Card>(find.byKey(ValueKey('notification-card-$id')))
+            .color,
+        Colors.white,
+      );
+    }
+  });
 }

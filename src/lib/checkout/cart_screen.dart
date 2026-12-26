@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../data/cart.dart';
 import '../data/product_store.dart';
+import '../services/order_submission_service.dart';
 import '../widgets/style.dart';
 import 'checkout_logic.dart';
 import 'checkout_screen.dart';
+import '../screens/preorder_date_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({
@@ -13,6 +15,7 @@ class CartScreen extends StatefulWidget {
     required this.store,
     required this.orderType,
     this.requiredDate,
+    this.submissionService = const UnconfiguredOrderSubmissionService(),
   });
 
   final Cart cart;
@@ -21,6 +24,7 @@ class CartScreen extends StatefulWidget {
   /// 'immediate' or 'preorder'.
   final String orderType;
   final DateTime? requiredDate;
+  final OrderSubmissionService submissionService;
 
   @override
   State<CartScreen> createState() => _CartScreenState();
@@ -85,19 +89,40 @@ class _CartScreenState extends State<CartScreen> {
             if (cart.count > 0 && unavailableItems(cart, store).isEmpty)
               PrimaryButton(
                 'Checkout',
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => CheckoutScreen(
-                      cart: cart,
-                      store: store,
-                      orderType: widget.orderType,
-                      requiredDate: widget.requiredDate,
-                    ),
-                  ),
-                ),
+                onPressed: () => widget.orderType == 'preorder'
+                    ? _openPreorderDate(context)
+                    : _openCheckout(context),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openPreorderDate(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (dateContext) => PreorderDateScreen(
+          store: widget.store,
+          cart: widget.cart,
+          onContinue: (requiredDate) =>
+              _openCheckout(dateContext, requiredDate: requiredDate),
+        ),
+      ),
+    );
+  }
+
+  void _openCheckout(BuildContext context, {DateTime? requiredDate}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CheckoutScreen(
+          cart: widget.cart,
+          store: widget.store,
+          orderType: widget.orderType,
+          requiredDate: requiredDate ?? widget.requiredDate,
+          submissionService: widget.submissionService,
         ),
       ),
     );

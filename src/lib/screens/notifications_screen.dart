@@ -9,10 +9,12 @@ class NotificationsScreen extends StatefulWidget {
     super.key,
     required this.service,
     this.showPreviewNotice = false,
+    this.nav,
   });
 
   final NotificationService service;
   final bool showPreviewNotice;
+  final Widget? nav;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -68,6 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return AppPage(
       title: 'Notifications',
+      nav: widget.nav,
       child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
