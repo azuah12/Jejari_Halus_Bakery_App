@@ -91,6 +91,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
       _message = null;
     });
     try {
+      final confirmationItems = widget.cart.items.entries
+          .map((entry) {
+            final product = widget.store.byId(entry.key);
+
+            return ConfirmationOrderItem(
+              name: product?.name ?? 'Removed product',
+              quantity: entry.value,
+              unitPrice: product?.price ?? 0,
+            );
+          })
+          .toList(growable: false);
       final reference = await widget.submissionService.submit(
         OrderSubmissionRequest(
           draft: widget.draft,
@@ -104,7 +115,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => ConfirmationScreen(reference: reference),
+          builder: (_) => ConfirmationScreen(
+            reference: reference,
+            draft: widget.draft,
+            items: confirmationItems,
+            submittedAt: DateTime.now(),
+            trackingSource: widget.submissionService is OrderTrackingSource
+                ? widget.submissionService as OrderTrackingSource
+                : null,
+          ),
         ),
         (route) => route.isFirst,
       );
