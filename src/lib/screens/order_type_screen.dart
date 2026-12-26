@@ -8,6 +8,7 @@ import '../services/notification_service.dart';
 import '../services/order_submission_service.dart';
 import 'catalogue_screen.dart';
 import '../widgets/order_type_card.dart';
+import 'help_policy_screen.dart';
 
 class OrderTypeScreen extends StatefulWidget {
   const OrderTypeScreen({
@@ -91,7 +92,15 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
                             ),
                           ),
                           IconButton(
-                            onPressed: () {},
+                            tooltip: 'Help',
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const HelpPolicyScreen(),
+                                ),
+                              );
+                            },
                             icon: const Icon(Icons.help_outline, color: rose),
                           ),
                         ],
