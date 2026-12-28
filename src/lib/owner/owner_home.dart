@@ -6,10 +6,21 @@ import 'owner_store.dart';
 import 'owner_ui.dart';
 import 'product_form_screen.dart';
 import '../services/order_decision_service.dart';
+import '../services/firebase_auth_service.dart';
+import '../services/firestore_product_repository.dart';
 
 class OwnerHome extends StatefulWidget {
-  const OwnerHome({super.key, required this.store});
+  const OwnerHome({
+    super.key,
+    required this.store,
+    required this.authService,
+    this.productRepository,
+  });
+
   final OwnerStore store;
+  final AuthService authService;
+  final ProductRepository? productRepository;
+
   @override
   State<OwnerHome> createState() => _OwnerHomeState();
 }
@@ -23,6 +34,12 @@ class _OwnerHomeState extends State<OwnerHome> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+  }
+
+  @override
   void dispose() {
     _decisionService.dispose();
     super.dispose();
@@ -32,6 +49,35 @@ class _OwnerHomeState extends State<OwnerHome> {
     _tab = 2;
     _orderTab = tab;
   });
+
+  Future<void> _loadProducts() async {
+    final repository = widget.productRepository;
+
+    if (repository == null) return;
+
+    try {
+      // Add the sample products to Firestore only if it is empty.
+      await repository.seedIfEmpty(widget.store.catalogue);
+
+      // Retrieve products from Firestore.
+      final products = await repository.fetchProducts();
+
+      if (!mounted) return;
+
+      // Replace the local catalogue with the retrieved products.
+      widget.store.replaceCatalogue(products);
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to load products. Please check your connection.',
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -47,14 +93,21 @@ class _OwnerHomeState extends State<OwnerHome> {
               decisionService: _decisionService,
               showOrders: _showOrders,
             ),
-            _Products(store: widget.store),
+            _Products(
+              store: widget.store,
+              productRepository: widget.productRepository,
+            ),
             _Orders(
               store: widget.store,
               decisionService: _decisionService,
               tab: _orderTab,
               onTab: (v) => setState(() => _orderTab = v),
             ),
-            _More(store: widget.store),
+            _More(
+              store: widget.store,
+              authService: widget.authService,
+              productRepository: widget.productRepository,
+            ),
           ],
         ),
       ),
@@ -266,8 +319,14 @@ class _Dashboard extends StatelessWidget {
 }
 
 class _Products extends StatefulWidget {
-  const _Products({required this.store});
+  const _Products({
+    required this.store,
+    this.productRepository,
+  });
+
   final OwnerStore store;
+  final ProductRepository? productRepository;
+
   @override
   State<_Products> createState() => _ProductsState();
 }
@@ -284,7 +343,11 @@ class _ProductsState extends State<_Products> {
 
   void _edit(Product? product) => openScreen(
     context,
-    ProductFormScreen(store: widget.store, product: product),
+    ProductFormScreen(
+      store: widget.store,
+      product: product,
+      productRepository: widget.productRepository,
+    ),
   );
 
   Future<void> _delete(Product product) async {
@@ -307,7 +370,38 @@ class _ProductsState extends State<_Products> {
         ],
       ),
     );
-    if (yes == true) widget.store.deleteProduct(product);
+
+    if (yes != true) return;
+
+    try {
+      // Delete from Firestore first.
+      final repository = widget.productRepository;
+
+      if (repository != null) {
+        await repository.deleteProduct(product.id);
+      }
+
+      if (!mounted) return;
+
+      // Update the local catalogue after successful deletion.
+      widget.store.deleteProduct(product);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${product.name} deleted successfully.'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to delete product. Please check your connection and try again.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -808,8 +902,42 @@ void _showDecisionError(BuildContext context, OrderDecisionResult result) {
 }
 
 class _More extends StatelessWidget {
-  const _More({required this.store});
+  const _More({
+    required this.store,
+    required this.authService,
+    this.productRepository,
+  });
+
   final OwnerStore store;
+  final AuthService authService;
+  final ProductRepository? productRepository;
+
+  Future<void> _signOut(BuildContext context) async {
+    try {
+      await authService.signOut();
+
+      if (!context.mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => OwnerSignInScreen(
+            store: store,
+            authService: authService,
+            productRepository: productRepository,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to sign out. Please try again.'),
+        ),
+      );
+    }
+  }
   @override
   Widget build(BuildContext context) {
     Widget item(IconData icon, String label, VoidCallback onTap) => SoftCard(
@@ -849,12 +977,7 @@ class _More extends StatelessWidget {
         item(
           Icons.logout,
           'Sign out',
-          () => Navigator.pushReplacement(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => OwnerSignInScreen(store: store),
-            ),
-          ),
+          () => _signOut(context),
         ),
       ],
     );

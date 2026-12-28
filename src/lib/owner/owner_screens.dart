@@ -1,22 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
+import '../services/firestore_product_repository.dart';
+import '../services/firebase_auth_service.dart';
 import 'owner_home.dart';
 import 'owner_ui.dart';
 import 'owner_store.dart';
 
-const _demoEmail = 'owner@demo.local';
-const _demoPassword = 'demo1234';
-
 class OwnerSignInScreen extends StatefulWidget {
-  const OwnerSignInScreen({super.key, required this.store});
+  const OwnerSignInScreen({
+    super.key,
+    required this.store,
+    required this.authService,
+    this.productRepository,
+  });
+
   final OwnerStore store;
+  final AuthService authService;
+  final ProductRepository? productRepository;
+
   @override
   State<OwnerSignInScreen> createState() => _OwnerSignInScreenState();
 }
 
 class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
-  final _email = TextEditingController(text: 'owner@jejarihalus.example');
-  final _password = TextEditingController(text: 'demo1234');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _isLoading = false;
   bool _hidePassword = true;
   String? _error;
 
@@ -27,18 +37,87 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
     super.dispose();
   }
 
-  void _signIn() {
-    // Demo credentials for this UI prototype. Replace with Firebase Authentication.
-    if (_email.text.trim() != _demoEmail &&
-            _email.text.trim() != 'owner@jejarihalus.example' ||
-        _password.text != _demoPassword) {
-      setState(() => _error = 'Please check your email and password.');
+
+  Future<void> _signIn() async {
+    if (_isLoading) return;
+
+    final email = _email.text.trim();
+    final password = _password.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      setState(() {
+        _error = 'Please enter your email and password.';
+      });
       return;
     }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute<void>(builder: (_) => OwnerHome(store: widget.store)),
-    );
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      await widget.authService.signInOwner(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => OwnerHome(
+            store: widget.store,
+            authService: widget.authService,
+            productRepository: widget.productRepository,
+          ),
+        ),
+      );
+    } on OwnerAccessDeniedException {
+      if (!mounted) return;
+
+      setState(() {
+        _error = 'This account is not authorised as a bakery owner.';
+      });
+    } on OwnerRoleVerificationException {
+      if (!mounted) return;
+
+      setState(() {
+        _error =
+            'Unable to verify owner access. Please check your connection and try again.';
+      });
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = switch (e.code) {
+          'invalid-email' => 'Please enter a valid email address.',
+          'user-disabled' => 'This owner account has been disabled.',
+          'user-not-found' ||
+          'wrong-password' ||
+          'invalid-credential' =>
+            'Email or password is incorrect.',
+          'too-many-requests' =>
+            'Too many attempts. Please try again later.',
+          'network-request-failed' =>
+            'Network error. Check your internet connection.',
+          _ => 'Unable to sign in. Please try again.',
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = 'Something went wrong. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -244,7 +323,10 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
                 ),
               ),
             const Spacer(),
-            primaryButton('Sign In', _signIn),
+            primaryButton(
+              _isLoading ? 'Signing in...' : 'Sign In',
+              _isLoading ? null : _signIn,
+            ),
           ],
         ),
       ),

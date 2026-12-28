@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/firebase_auth_service.dart';
 
 import '../data/cart.dart';
 import '../data/product_store.dart';
@@ -6,6 +7,7 @@ import '../owner/owner_screens.dart';
 import '../owner/owner_store.dart';
 import '../services/notification_service.dart';
 import '../services/order_submission_service.dart';
+import '../services/firestore_product_repository.dart';
 import 'catalogue_screen.dart';
 import '../widgets/order_type_card.dart';
 import 'help_policy_screen.dart';
@@ -18,6 +20,8 @@ class OrderTypeScreen extends StatefulWidget {
     required this.ownerStore,
     required this.notificationService,
     required this.submissionService,
+    required this.authService,
+    this.productRepository,
   });
 
   final ProductStore store;
@@ -25,6 +29,8 @@ class OrderTypeScreen extends StatefulWidget {
   final OwnerStore ownerStore;
   final NotificationService notificationService;
   final OrderSubmissionService submissionService;
+  final AuthService authService;
+  final ProductRepository? productRepository;
 
   @override
   State<OrderTypeScreen> createState() => _OrderTypeScreenState();
@@ -190,8 +196,11 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
                       TextButton(
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) =>
-                                OwnerSignInScreen(store: widget.ownerStore),
+                            builder: (_) => OwnerSignInScreen(
+                              store: widget.ownerStore,
+                              authService: widget.authService,
+                              productRepository: widget.productRepository,
+                            ),
                           ),
                         ),
                         style: TextButton.styleFrom(

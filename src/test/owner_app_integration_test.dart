@@ -11,6 +11,7 @@ import 'package:src/services/notification_service.dart';
 import 'package:src/services/in_memory_owner_order_submission_service.dart';
 import 'package:src/services/product_catalogue_sync_service.dart';
 import 'package:src/services/owner_order_notification_sync_service.dart';
+import 'helpers/fake_auth_service.dart';
 
 class _MemoryNotificationPreferences implements NotificationPreferences {
   final Map<String, String> values = {};
@@ -30,9 +31,13 @@ NotificationService _notificationService() => LocalNotificationService(
   demoNotifications: const [],
 );
 
-CrumbTechApp _app(OwnerStore ownerStore) {
+CrumbTechApp _app(
+  OwnerStore ownerStore, {
+  FakeAuthService? authService,
+}) {
   final store = ProductStore.sample();
   final notificationService = _notificationService();
+
   return CrumbTechApp(
     store: store,
     cart: Cart(),
@@ -50,6 +55,7 @@ CrumbTechApp _app(OwnerStore ownerStore) {
       ownerStore: ownerStore,
       notificationService: notificationService,
     ),
+    authService: authService ?? FakeAuthService(),
   );
 }
 
@@ -62,10 +68,15 @@ void _setPhoneViewport(WidgetTester tester) {
 
 Future<void> _openOwnerSignIn(
   WidgetTester tester,
-  OwnerStore ownerStore,
-) async {
+  OwnerStore ownerStore, {
+  FakeAuthService? authService,
+}) async {
   _setPhoneViewport(tester);
-  await tester.pumpWidget(_app(ownerStore));
+
+  await tester.pumpWidget(
+    _app(ownerStore, authService: authService),
+  );
+
   await tester.ensureVisible(find.text('Bakery Owner? Sign In'));
   await tester.tap(find.text('Bakery Owner? Sign In'));
   await tester.pumpAndSettle();
@@ -88,7 +99,9 @@ void main() {
     expect(find.byType(OwnerSignInScreen), findsOneWidget);
     expect(
       identical(
-        tester.widget<OwnerSignInScreen>(find.byType(OwnerSignInScreen)).store,
+        tester.widget<OwnerSignInScreen>(
+          find.byType(OwnerSignInScreen),
+        ).store,
         ownerStore,
       ),
       isTrue,
@@ -99,15 +112,30 @@ void main() {
     tester,
   ) async {
     final ownerStore = OwnerStore.sample(DateTime.now());
-    await _openOwnerSignIn(tester, ownerStore);
 
-    await tester.enterText(find.byType(TextField).at(0), 'owner@demo.local');
-    await tester.enterText(find.byType(TextField).at(1), 'incorrect');
+    await _openOwnerSignIn(
+      tester,
+      ownerStore,
+      authService: FakeAuthService(allowOwnerSignIn: false),
+    );
+
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'owner@demo.local',
+    );
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'incorrect',
+    );
+
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
     expect(find.byType(OwnerSignInScreen), findsOneWidget);
-    expect(find.text('Please check your email and password.'), findsOneWidget);
+    expect(
+      find.text('Email or password is incorrect.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('valid demo credentials open OwnerHome with the same store', (

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'services/firebase_auth_service.dart';
+import 'services/firestore_product_repository.dart';
 import 'firebase_options.dart';
 import 'data/cart.dart';
 import 'data/product_store.dart';
@@ -16,6 +18,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  final authService = FirebaseAuthService();
+  final productRepository = FirestoreProductRepository();
 
   final notificationService = await LocalNotificationService.create();
   final store = ProductStore.sample();
@@ -42,6 +47,8 @@ Future<void> main() async {
       submissionService: submissionService,
       catalogueSyncService: catalogueSyncService,
       ownerOrderNotificationSyncService: ownerOrderNotificationSyncService,
+      authService: authService,
+      productRepository: productRepository,
     ),
   );
 }
@@ -56,6 +63,8 @@ class CrumbTechApp extends StatefulWidget {
     required this.submissionService,
     this.catalogueSyncService,
     this.ownerOrderNotificationSyncService,
+    required this.authService,
+    this.productRepository,
   });
 
   final ProductStore store;
@@ -65,6 +74,8 @@ class CrumbTechApp extends StatefulWidget {
   final OrderSubmissionService submissionService;
   final ProductCatalogueSyncService? catalogueSyncService;
   final OwnerOrderNotificationSyncService? ownerOrderNotificationSyncService;
+  final AuthService authService;
+  final ProductRepository? productRepository;
 
   @override
   State<CrumbTechApp> createState() => _CrumbTechAppState();
@@ -94,6 +105,8 @@ class _CrumbTechAppState extends State<CrumbTechApp> {
         ownerStore: widget.ownerStore,
         notificationService: widget.notificationService,
         submissionService: widget.submissionService,
+        authService: widget.authService,
+        productRepository: widget.productRepository,
       ),
     );
   }

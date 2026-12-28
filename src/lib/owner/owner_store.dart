@@ -204,6 +204,15 @@ class OwnerStore extends ChangeNotifier {
     ),
   ];
 
+  /// Replaces the local catalogue with products retrieved from Firestore.
+  void replaceCatalogue(List<Product> products) {
+    catalogue
+      ..clear()
+      ..addAll(products);
+
+    notifyListeners();
+  }
+
   List<String> get products => [for (final p in catalogue) p.name];
   List<Order> get receiptsToReview => orders
       .where(

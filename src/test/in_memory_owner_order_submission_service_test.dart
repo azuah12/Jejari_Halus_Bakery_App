@@ -10,6 +10,7 @@ import 'package:src/owner/owner_home.dart';
 import 'package:src/owner/owner_store.dart';
 import 'package:src/services/in_memory_owner_order_submission_service.dart';
 import 'package:src/services/order_submission_service.dart';
+import 'helpers/fake_auth_service.dart';
 
 void main() {
   group('InMemoryOwnerOrderSubmissionService', () {
@@ -120,7 +121,14 @@ void main() {
     testWidgets('notifies an already open OwnerHome when an order arrives', (
       tester,
     ) async {
-      await tester.pumpWidget(MaterialApp(home: OwnerHome(store: ownerStore)));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: OwnerHome(
+            store: ownerStore,
+            authService: FakeAuthService(),
+          ),
+        ),
+      );
       expect(find.text('01'), findsNothing);
 
       await service.submit(_request());
