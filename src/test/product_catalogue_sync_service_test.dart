@@ -212,6 +212,7 @@ void main() {
           'Raspberry Celebration Cake',
           32,
           true,
+          stock: 4,
           category: 'Cakes',
           description: 'Raspberry filling for celebrations',
         );

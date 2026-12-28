@@ -30,9 +30,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late final _price = TextEditingController(
     text: widget.product?.price.toStringAsFixed(2),
   );
+  late final _stock = TextEditingController(
+    text: '${widget.product?.stock ?? 1}',
+  );
   late String? _category = widget.product?.category;
   late bool _available = widget.product?.isAvailable ?? true;
   late Uint8List? _image = widget.product?.image;
+  late String? _imageAsset = widget.product?.imageAsset;
   late String? _imageName = widget.product?.imageName;
   String? _saved;
   bool _imageMissing = false;
@@ -42,6 +46,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _name.dispose();
     _description.dispose();
     _price.dispose();
+    _stock.dispose();
     super.dispose();
   }
 
@@ -56,6 +61,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (!mounted) return;
     setState(() {
       _image = bytes;
+      _imageAsset = null;
       _imageName = file.name;
       _imageMissing = false;
     });
@@ -74,13 +80,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final existing = _product;
     final name = _name.text.trim();
     final price = double.parse(_price.text);
+    final stock = int.parse(_stock.text);
     widget.store.saveProduct(
       existing,
       name,
       price,
-      _available,
+      _available && stock > 0,
       description: _description.text,
-      stock: existing?.stock ?? 0,
+      stock: stock,
       category: _category,
       image: _image,
       imageName: _imageName,
@@ -98,6 +105,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   @override
   Widget build(BuildContext context) {
     final image = _image;
+    final imageAsset = _imageAsset;
     final saved = _saved;
     return OwnerPage(
       title: _product == null ? 'Add Product' : 'Edit Product',
@@ -112,18 +120,25 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: image == null
-                        ? Container(
-                            width: 70,
-                            height: 70,
-                            color: blush,
-                            child: const Icon(Icons.cake, color: rose),
-                          )
-                        : Image.memory(
+                    child: image != null
+                        ? Image.memory(
                             image,
                             width: 70,
                             height: 70,
                             fit: BoxFit.cover,
+                          )
+                        : imageAsset != null
+                        ? Image.asset(
+                            imageAsset,
+                            width: 70,
+                            height: 70,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            width: 70,
+                            height: 70,
+                            color: blush,
+                            child: const Icon(Icons.cake, color: rose),
                           ),
                   ),
                   const SizedBox(width: 12),
@@ -206,12 +221,28 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              const Text('Stock available *', style: _label),
+              TextFormField(
+                controller: _stock,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  hintText: 'e.g. 8',
+                  helperText: 'How many units can customers order today?',
+                ),
+                validator: (value) {
+                  final stock = int.tryParse(value ?? '');
+                  return stock == null || stock < 0
+                      ? 'Enter a whole number (0 or more)'
+                      : null;
+                },
+              ),
+              const SizedBox(height: 12),
               SoftCard(
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Daily availability', style: _label),
                   subtitle: const Text(
-                    'Available for today’s catalogue',
+                    'Shown as available only when stock is above zero',
                     style: TextStyle(fontSize: 11, color: muted),
                   ),
                   value: _available,

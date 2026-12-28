@@ -80,8 +80,9 @@ class _CrumbTechAppState extends State<CrumbTechApp> {
       title: 'Jejari Halus Bakery',
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: 'Roboto',
-        scaffoldBackgroundColor: const Color(0xFFFFFAFA),
+        fontFamily: 'Inter',
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFC2385A)),
+        scaffoldBackgroundColor: const Color(0xFFFFF9F8),
       ),
       home: OrderTypeScreen(
         store: widget.store,
