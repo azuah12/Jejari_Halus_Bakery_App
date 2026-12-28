@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../screens/help_policy_screen.dart';
+
 const rose = Color(0xFFC2385A);
 const green = Color(0xFF98CCAA);
 const greenText = Color(0xFF3F6B4F);
@@ -85,7 +87,14 @@ class AppPage extends StatelessWidget {
                           if (showHelp)
                             IconButton(
                               tooltip: 'Help',
-                              onPressed: () => comingSoon(context),
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const HelpPolicyScreen(),
+                                  ),
+                                );
+                              },
                               icon: const Icon(Icons.help_outline, color: rose),
                             ),
                         ],

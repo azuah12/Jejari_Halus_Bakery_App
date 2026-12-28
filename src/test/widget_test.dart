@@ -352,10 +352,12 @@ void main() {
       final cartScreen = tester.widget<CartScreen>(find.byType(CartScreen));
       expect(cartScreen.orderType, 'preorder');
 
-      await tester.pageBack();
+      await tester.tap(find.text('Home').last);
       await tester.pumpAndSettle();
+
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(CatalogueScreen), findsNothing);
+      expect(find.byType(CartScreen), findsNothing);
     },
   );
 }

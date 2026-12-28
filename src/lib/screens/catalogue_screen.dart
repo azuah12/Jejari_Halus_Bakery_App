@@ -46,74 +46,41 @@ Future<void> _openCustomerTab(
   required String orderType,
   required NotificationService? notificationService,
   required OrderSubmissionService submissionService,
-}) async {
-  if (destination == selected) return;
-
-  final navigator = Navigator.of(context);
-  if (destination == 0) {
-    navigator.popUntil((route) => route.isFirst);
-    return;
-  }
-
-  if (destination == 3 && notificationService == null) {
-    notificationService = await LocalNotificationService.create();
-    if (!context.mounted) return;
-  }
-
-  final Widget screen = switch (destination) {
-    1 => CatalogueScreen(
-      store: store,
-      cart: cart,
-      orderType: orderType,
-      notificationService: notificationService,
-      submissionService: submissionService,
-    ),
-    2 => CartScreen(
-      cart: cart,
-      store: store,
-      orderType: orderType,
-      submissionService: submissionService,
-    ),
-    3 => NotificationsScreen(
-      service: notificationService!,
-      nav: _customerBar(
-        context,
-        3,
-        cart,
-        (destination) => _openCustomerTabFromNotifications(
-          navigator,
-          destination: destination,
-          store: store,
-          cart: cart,
-          orderType: orderType,
-          notificationService: notificationService!,
-          submissionService: submissionService,
-        ),
-      ),
-    ),
-    _ => throw ArgumentError.value(destination, 'destination'),
-  };
-
-  navigator.pushAndRemoveUntil(
-    MaterialPageRoute<void>(builder: (_) => screen),
-    (route) => route.isFirst,
+}) {
+  return _navigateCustomerTab(
+    Navigator.of(context),
+    selected: selected,
+    destination: destination,
+    store: store,
+    cart: cart,
+    orderType: orderType,
+    notificationService: notificationService,
+    submissionService: submissionService,
   );
 }
 
-void _openCustomerTabFromNotifications(
+Future<void> _navigateCustomerTab(
   NavigatorState navigator, {
+  required int selected,
   required int destination,
   required ProductStore store,
   required Cart cart,
   required String orderType,
-  required NotificationService notificationService,
+  required NotificationService? notificationService,
   required OrderSubmissionService submissionService,
-}) {
-  if (destination == 3) return;
+}) async {
+  if (destination == selected) return;
 
   if (destination == 0) {
     navigator.popUntil((route) => route.isFirst);
     return;
+  }
+
+  var activeNotificationService = notificationService;
+
+  if (destination == 3 && activeNotificationService == null) {
+    activeNotificationService = await LocalNotificationService.create();
+    if (!navigator.mounted) return;
   }
 
   final Widget screen = switch (destination) {
@@ -121,15 +88,61 @@ void _openCustomerTabFromNotifications(
       store: store,
       cart: cart,
       orderType: orderType,
-      notificationService: notificationService,
+      notificationService: activeNotificationService,
       submissionService: submissionService,
     ),
+
     2 => CartScreen(
       cart: cart,
       store: store,
       orderType: orderType,
       submissionService: submissionService,
+      nav: _customerBar(
+        navigator.context,
+        2,
+        cart,
+        (next) => _navigateCustomerTab(
+          navigator,
+          selected: 2,
+          destination: next,
+          store: store,
+          cart: cart,
+          orderType: orderType,
+          notificationService: activeNotificationService,
+          submissionService: submissionService,
+        ),
+      ),
+      onEditProducts: () => _navigateCustomerTab(
+        navigator,
+        selected: 2,
+        destination: 1,
+        store: store,
+        cart: cart,
+        orderType: orderType,
+        notificationService: activeNotificationService,
+        submissionService: submissionService,
+      ),
     ),
+
+    3 => NotificationsScreen(
+      service: activeNotificationService!,
+      nav: _customerBar(
+        navigator.context,
+        3,
+        cart,
+        (next) => _navigateCustomerTab(
+          navigator,
+          selected: 3,
+          destination: next,
+          store: store,
+          cart: cart,
+          orderType: orderType,
+          notificationService: activeNotificationService,
+          submissionService: submissionService,
+        ),
+      ),
+    ),
+
     _ => throw ArgumentError.value(destination, 'destination'),
   };
 

@@ -161,6 +161,7 @@ void main() {
     ) async {
       final source = ownerStore.catalogue.first;
       final cart = Cart()..add(productStore.byId(source.id)!);
+
       await tester.pumpWidget(
         MaterialApp(
           home: CartScreen(
@@ -171,18 +172,22 @@ void main() {
         ),
       );
 
+      // Unavailable product
       ownerStore.saveProduct(source, source.name, source.price, false);
       await tester.pumpAndSettle();
-      expect(find.text('Sold out, please remove'), findsOneWidget);
-      expect(find.text('Checkout'), findsNothing);
+
+      expect(find.text('Currently unavailable'), findsOneWidget);
+      expect(find.text('Continue to Checkout'), findsNothing);
       expect(cart.count, 1);
       expect(cart.add(productStore.byId(source.id)!), isFalse);
       expect(cart.count, 1);
 
+      // Deleted product
       ownerStore.deleteProduct(source);
       await tester.pumpAndSettle();
+
       expect(find.text('Removed product'), findsOneWidget);
-      expect(find.text('Checkout'), findsNothing);
+      expect(find.text('Continue to Checkout'), findsNothing);
       expect(cart.count, 1);
       expect(productStore.byId(source.id), isNull);
     });
