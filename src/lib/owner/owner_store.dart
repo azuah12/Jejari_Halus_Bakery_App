@@ -88,6 +88,7 @@ class Order {
     this.paidAmount,
     this.receiptStatus = ReceiptStatus.pending,
     this.rejectionReason = '',
+    this.packaging = 'Standard',
     DateTime? createdAt,
   }) {
     final start = createdAt ?? DateTime.now();
@@ -114,6 +115,7 @@ class Order {
   double? paidAmount;
   String receiptStatus;
   String rejectionReason;
+  final String packaging;
 
   int get itemCount => items.values.fold(0, (a, b) => a + b);
 }
