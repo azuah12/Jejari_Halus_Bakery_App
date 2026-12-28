@@ -54,7 +54,7 @@ class ProductGrid extends StatelessWidget {
   const ProductGrid({super.key, required this.products, required this.cart});
 
   Widget _card(BuildContext context, Product product) {
-    final available = product.isAvailable;
+    final available = product.isAvailable && (product.stock ?? 1) > 0;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -107,7 +107,11 @@ class ProductGrid extends StatelessWidget {
             ],
           ),
           Text(
-            available ? 'Available today' : 'Sold out today',
+            !available
+                ? 'Sold out today'
+                : product.stock != null && product.stock! <= 5
+                ? 'Only ${product.stock} left today'
+                : 'Available today',
             style: TextStyle(
               fontSize: 10,
               color: available ? greenText : muted,
