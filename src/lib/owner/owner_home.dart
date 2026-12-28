@@ -42,10 +42,15 @@ class _OwnerHomeState extends State<OwnerHome> {
         builder: (context, _) => IndexedStack(
           index: _tab,
           children: [
-            _Dashboard(
-              store: widget.store,
-              decisionService: _decisionService,
-              showOrders: _showOrders,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: _Dashboard(
+                  store: widget.store,
+                  decisionService: _decisionService,
+                  showOrders: _showOrders,
+                ),
+              ),
             ),
             _Products(store: widget.store),
             _Orders(
@@ -59,27 +64,38 @@ class _OwnerHomeState extends State<OwnerHome> {
         ),
       ),
     ),
-    bottomNavigationBar: NavigationBar(
+    bottomNavigationBar: SizedBox(
       height: 66,
-      backgroundColor: Colors.white,
-      indicatorColor: blush,
-      selectedIndex: _tab,
-      onDestinationSelected: (v) => setState(() => _tab = v),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.grid_view_rounded),
-          label: 'Dashboard',
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: NavigationBar(
+            height: 66,
+            backgroundColor: Colors.white,
+            indicatorColor: blush,
+            selectedIndex: _tab,
+            onDestinationSelected: (v) => setState(() => _tab = v),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.grid_view_rounded),
+                label: 'Dashboard',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.cake_outlined),
+                label: 'Products',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.assignment_outlined),
+                label: 'Orders',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_rounded),
+                label: 'More',
+              ),
+            ],
+          ),
         ),
-        NavigationDestination(
-          icon: Icon(Icons.cake_outlined),
-          label: 'Products',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.assignment_outlined),
-          label: 'Orders',
-        ),
-        NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'More'),
-      ],
+      ),
     ),
   );
 }
@@ -151,22 +167,38 @@ class _Dashboard extends StatelessWidget {
         const SizedBox(height: 9),
         SoftCard(
           color: blush,
-          padding: const EdgeInsets.all(15),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.all(12),
+          child: Row(
             children: [
-              Text(
-                'Made with Love',
-                style: TextStyle(
-                  color: rose,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Made with Love',
+                      style: TextStyle(
+                        color: rose,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'A sweet day starts with a little organisation.',
+                      style: TextStyle(fontSize: 11, color: ink),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(height: 5),
-              Text(
-                'A sweet day starts with a little organisation.',
-                style: TextStyle(fontSize: 11, color: ink),
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset(
+                  'assets/images/strawberry.png',
+                  width: 92,
+                  height: 82,
+                  fit: BoxFit.cover,
+                ),
               ),
             ],
           ),
@@ -211,7 +243,7 @@ class _Dashboard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const PageTitle('Recent orders'),
+            const Expanded(child: PageTitle('Recent orders')),
             TextButton(
               onPressed: () => showOrders(0),
               child: const Text(
@@ -237,14 +269,16 @@ class _Dashboard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      order.reference,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                    Expanded(
+                      child: Text(
+                        order.reference,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                    statusPill(order.status),
+                    Flexible(child: statusPill(order.status)),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -313,12 +347,13 @@ class _ProductsState extends State<_Products> {
   @override
   Widget build(BuildContext context) {
     final all = widget.store.catalogue;
-    final available = all.where((p) => p.isAvailable).length;
+    final available = all.where((p) => p.isAvailable && p.stock > 0).length;
     final shown = all
         .where(
           (p) =>
               p.name.toLowerCase().contains(_search.toLowerCase()) &&
-              (_filter == 'All' || p.isAvailable == (_filter == 'Available')),
+              (_filter == 'All' ||
+                  (p.isAvailable && p.stock > 0) == (_filter == 'Available')),
         )
         .toList();
     return Column(
@@ -382,18 +417,32 @@ class _ProductsState extends State<_Products> {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: blush,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.cake_outlined,
-                          color: rose,
-                          size: 25,
-                        ),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: product.image != null
+                            ? Image.memory(
+                                product.image!,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                              )
+                            : product.imageAsset != null
+                            ? Image.asset(
+                                product.imageAsset!,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                              )
+                            : Container(
+                                width: 48,
+                                height: 48,
+                                color: blush,
+                                child: const Icon(
+                                  Icons.cake_outlined,
+                                  color: rose,
+                                  size: 25,
+                                ),
+                              ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -409,7 +458,7 @@ class _ProductsState extends State<_Products> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${money(product.price)} · ${product.isAvailable ? 'Available' : 'Sold out'} · Stock: ${product.stock}',
+                              '${money(product.price)} · ${product.isAvailable && product.stock > 0 ? 'Available' : 'Sold out'} · Stock: ${product.stock}',
                               style: const TextStyle(fontSize: 9, color: muted),
                             ),
                             if (product.description.isNotEmpty)

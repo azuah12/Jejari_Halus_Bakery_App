@@ -52,6 +52,7 @@ class Product {
     this.isAvailable = true,
     this.category = 'Cakes',
     this.image,
+    this.imageAsset,
     this.imageName,
   }) : id = id ?? _newProductId();
 
@@ -62,6 +63,7 @@ class Product {
   final String id;
   String category;
   Uint8List? image;
+  String? imageAsset;
   String? imageName;
   String name;
   double price;
@@ -177,6 +179,7 @@ class OwnerStore extends ChangeNotifier {
       id: '1',
       description: 'Soft vanilla sponge with strawberry cream.',
       stock: 8,
+      imageAsset: 'assets/images/strawberry.png',
     ),
     Product(
       'Chocolate Fudge Cake',
@@ -184,6 +187,7 @@ class OwnerStore extends ChangeNotifier {
       id: '2',
       description: 'Rich chocolate cake with fudge topping.',
       stock: 5,
+      imageAsset: 'assets/images/chocolate.png',
     ),
     Product(
       'Vanilla Cupcake Box (6)',
@@ -192,6 +196,7 @@ class OwnerStore extends ChangeNotifier {
       category: 'Cupcakes',
       description: 'Six fluffy vanilla cupcakes.',
       stock: 12,
+      imageAsset: 'assets/images/cupcakes.png',
     ),
     Product(
       'Macaron Box (6)',
@@ -201,6 +206,7 @@ class OwnerStore extends ChangeNotifier {
       description: 'Six assorted handmade macarons.',
       stock: 0,
       isAvailable: false,
+      imageAsset: 'assets/images/macarons.png',
     ),
   ];
 
