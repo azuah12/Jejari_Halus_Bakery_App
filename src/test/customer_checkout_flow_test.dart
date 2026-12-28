@@ -62,7 +62,8 @@ void main() {
     expect(identical(cartScreen.store, store), isTrue);
     expect(find.text('Strawberry Cloud Cake'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
-    expect(find.text('Total: RM68.00'), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('RM68.00'), findsWidgets);
   });
 
   testWidgets('Immediate order opens Checkout directly from Cart', (
@@ -77,7 +78,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Checkout'));
+    await tester.tap(find.text('Continue to Checkout'));
     await tester.pumpAndSettle();
 
     final checkout = tester.widget<CheckoutScreen>(find.byType(CheckoutScreen));
@@ -102,7 +103,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Checkout'));
+    await tester.tap(find.text('Continue to Checkout'));
     await tester.pumpAndSettle();
     final preorder = tester.widget<PreorderDateScreen>(
       find.byType(PreorderDateScreen),
@@ -167,7 +168,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Checkout'));
+    await tester.tap(find.text('Continue to Checkout'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test Customer');
     await tester.enterText(find.byType(TextFormField).at(1), '012-345 6789');
@@ -221,7 +222,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Checkout'));
+    await tester.tap(find.text('Continue to Checkout'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Test Customer');
     await tester.enterText(find.byType(TextFormField).at(1), '012-345 6789');

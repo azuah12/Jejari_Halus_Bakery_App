@@ -333,8 +333,10 @@ class OwnerStore extends ChangeNotifier {
 
   void verifyReceipt(Order order) {
     if (order.status != Status.awaitingPayment ||
-        order.receiptStatus != ReceiptStatus.pending)
+        order.receiptStatus != ReceiptStatus.pending) {
       return;
+    }
+
     order.receiptStatus = ReceiptStatus.approved;
     _move(order, Status.confirmed);
   }
