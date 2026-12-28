@@ -60,13 +60,34 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       maxWidth: 800,
       imageQuality: 70,
     );
+
     if (file == null) return;
+
     final bytes = await file.readAsBytes();
+
     if (!mounted) return;
+
+    // Reject images larger than 450 KB.
+    if (bytes.lengthInBytes > maxProductImageBytes) {
+      final sizeInKb = (bytes.lengthInBytes / 1024).ceil();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Image is too large ($sizeInKb KB). '
+            'Please choose an image smaller than 450 KB.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
     setState(() {
       _image = bytes;
       _imageName = file.name;
       _imageMissing = false;
+      _saved = null;
     });
   }
 

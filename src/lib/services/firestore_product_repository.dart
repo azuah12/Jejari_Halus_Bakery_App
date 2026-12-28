@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../owner/owner_store.dart' as owner;
 
+/// Maximum product image size: 450 KB.
+const int maxProductImageBytes = 450 * 1024;
+
 /// Contract for product data operations.
 abstract interface class ProductRepository {
   Future<List<owner.Product>> fetchProducts();
@@ -24,7 +27,7 @@ class FirestoreProductRepository implements ProductRepository {
   CollectionReference<Map<String, dynamic>> get _products =>
       _firestore.collection('products');
 
-  /// Retrieves all products from Firestore.
+  /// Retrieves products and their image bytes from Firestore.
   @override
   Future<List<owner.Product>> fetchProducts() async {
     final snapshot = await _products.get();
@@ -34,10 +37,17 @@ class FirestoreProductRepository implements ProductRepository {
 
       final name = data['name'];
       final price = data['price'];
+      final storedImage = data['imageBytes'];
 
       if (name is! String || price is! num) {
         throw FormatException(
           'Invalid product data in document ${document.id}.',
+        );
+      }
+
+      if (storedImage != null && storedImage is! Blob) {
+        throw FormatException(
+          'Invalid product image in document ${document.id}.',
         );
       }
 
@@ -50,6 +60,7 @@ class FirestoreProductRepository implements ProductRepository {
         stock: (data['stock'] as num?)?.toInt() ?? 0,
         isAvailable: data['isAvailable'] as bool? ?? true,
         imageName: data['imageName'] as String?,
+        image: storedImage is Blob ? storedImage.bytes : null,
       );
     }).toList();
 
@@ -62,16 +73,7 @@ class FirestoreProductRepository implements ProductRepository {
   @override
   Future<void> saveProduct(owner.Product product) async {
     await _products.doc(product.id).set(
-      {
-        'name': product.name,
-        'price': product.price,
-        'description': product.description,
-        'category': product.category,
-        'stock': product.stock,
-        'isAvailable': product.isAvailable,
-        'imageName': product.imageName,
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
+      _productData(product),
       SetOptions(merge: true),
     );
   }
@@ -83,10 +85,10 @@ class FirestoreProductRepository implements ProductRepository {
   }
 
   /// Inserts initial products only when the collection is empty.
-  ///
-  /// Call this after successful owner authentication.
   @override
-  Future<void> seedIfEmpty(List<owner.Product> initialProducts) async {
+  Future<void> seedIfEmpty(
+    List<owner.Product> initialProducts,
+  ) async {
     final existing = await _products.limit(1).get();
 
     if (existing.docs.isNotEmpty || initialProducts.isEmpty) {
@@ -98,19 +100,40 @@ class FirestoreProductRepository implements ProductRepository {
     for (final product in initialProducts) {
       batch.set(
         _products.doc(product.id),
-        {
-          'name': product.name,
-          'price': product.price,
-          'description': product.description,
-          'category': product.category,
-          'stock': product.stock,
-          'isAvailable': product.isAvailable,
-          'imageName': product.imageName,
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
+        _productData(product),
       );
     }
 
     await batch.commit();
+  }
+
+  /// Converts an owner product into Firestore document data.
+  Map<String, dynamic> _productData(owner.Product product) {
+    final imageBytes = product.image;
+
+    if (imageBytes != null &&
+        imageBytes.lengthInBytes > maxProductImageBytes) {
+      throw ArgumentError(
+        'Product images must be 450 KB or smaller.',
+      );
+    }
+
+    final data = <String, dynamic>{
+      'name': product.name,
+      'price': product.price,
+      'description': product.description,
+      'category': product.category,
+      'stock': product.stock,
+      'isAvailable': product.isAvailable,
+      'imageName': product.imageName,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    // Store actual image bytes as a Firestore Blob.
+    if (imageBytes != null) {
+      data['imageBytes'] = Blob(imageBytes);
+    }
+
+    return data;
   }
 }
