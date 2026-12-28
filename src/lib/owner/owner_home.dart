@@ -896,6 +896,11 @@ class _More extends StatelessWidget {
           () => openScreen(context, TrackingScreen(store: store)),
         ),
         item(
+          Icons.storefront_outlined,
+          'Switch to customer app',
+          () => Navigator.of(context).popUntil((route) => route.isFirst),
+        ),
+        item(
           Icons.logout,
           'Sign out',
           () => Navigator.pushReplacement(
