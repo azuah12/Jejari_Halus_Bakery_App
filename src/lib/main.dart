@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
 import 'data/cart.dart';
 import 'data/product_store.dart';
 import 'owner/owner_store.dart';
@@ -12,6 +14,9 @@ import 'screens/order_type_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   final notificationService = await LocalNotificationService.create();
   final store = ProductStore.sample();
   final cart = Cart();
