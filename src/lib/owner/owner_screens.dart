@@ -245,6 +245,14 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
               ),
             const Spacer(),
             primaryButton('Sign In', _signIn),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back, size: 17),
+                label: const Text('Back to customer start'),
+                style: TextButton.styleFrom(foregroundColor: rose),
+              ),
+            ),
           ],
         ),
       ),

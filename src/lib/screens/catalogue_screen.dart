@@ -181,6 +181,7 @@ class HomeScreen extends StatelessWidget {
   final String orderType;
   final NotificationService? notificationService;
   final OrderSubmissionService submissionService;
+  final VoidCallback? onChangeOrderType;
 
   const HomeScreen({
     super.key,
@@ -189,6 +190,7 @@ class HomeScreen extends StatelessWidget {
     this.orderType = 'immediate',
     this.notificationService,
     this.submissionService = const UnconfiguredOrderSubmissionService(),
+    this.onChangeOrderType,
   });
 
   @override
@@ -229,6 +231,19 @@ class HomeScreen extends StatelessWidget {
                 'BAKERY • MIRI, SARAWAK',
                 style: TextStyle(fontSize: 9),
               ),
+              if (onChangeOrderType != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onChangeOrderType,
+                    icon: const Icon(Icons.swap_horiz, size: 16),
+                    label: const Text('Change order type'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: rose,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 10),
               TextField(
                 readOnly: true,
