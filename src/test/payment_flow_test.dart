@@ -248,7 +248,12 @@ void main() {
       );
       const policy =
           'Submitted orders cannot be cancelled or modified through the app.';
-      await tester.ensureVisible(find.text(policy));
+      await chooseMinimal(tester);
+      await tester.scrollUntilVisible(
+        find.text(policy),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       expect(find.text(policy), findsOneWidget);
       await tester.tap(find.text('Submit order'));
@@ -261,4 +266,15 @@ void main() {
       expect(find.text('Order received'), findsNothing);
     },
   );
+}
+
+Future<void> chooseMinimal(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Minimal'),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Minimal'));
+  await tester.pumpAndSettle();
 }
