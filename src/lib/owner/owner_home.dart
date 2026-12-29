@@ -353,10 +353,7 @@ class _Dashboard extends StatelessWidget {
 }
 
 class _Products extends StatefulWidget {
-  const _Products({
-    required this.store,
-    this.productRepository,
-  });
+  const _Products({required this.store, this.productRepository});
 
   final OwnerStore store;
   final ProductRepository? productRepository;
@@ -421,9 +418,7 @@ class _ProductsState extends State<_Products> {
       widget.store.deleteProduct(product);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${product.name} deleted successfully.'),
-        ),
+        SnackBar(content: Text('${product.name} deleted successfully.')),
       );
     } catch (_) {
       if (!mounted) return;
@@ -981,12 +976,11 @@ class _More extends StatelessWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to sign out. Please try again.'),
-        ),
+        const SnackBar(content: Text('Unable to sign out. Please try again.')),
       );
     }
   }
+
   @override
   Widget build(BuildContext context) {
     Widget item(IconData icon, String label, VoidCallback onTap) => SoftCard(
@@ -1028,11 +1022,7 @@ class _More extends StatelessWidget {
           'Switch to customer app',
           () => Navigator.of(context).popUntil((route) => route.isFirst),
         ),
-        item(
-          Icons.logout,
-          'Sign out',
-          () => _signOut(context),
-        ),
+        item(Icons.logout, 'Sign out', () => _signOut(context)),
       ],
     );
   }

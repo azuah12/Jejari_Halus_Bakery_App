@@ -3,10 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 /// Authentication contract used by the application.
 abstract interface class AuthService {
-  Future<void> signInOwner({
-    required String email,
-    required String password,
-  });
+  Future<void> signInOwner({required String email, required String password});
 
   Future<void> signInGuest();
 
@@ -21,11 +18,9 @@ class OwnerRoleVerificationException implements Exception {}
 
 /// Firebase Authentication and owner-role verification.
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  }) : _auth = auth ?? FirebaseAuth.instance,
-       _firestore = firestore ?? FirebaseFirestore.instance;
+  FirebaseAuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
@@ -56,10 +51,7 @@ class FirebaseAuthService implements AuthService {
     DocumentSnapshot<Map<String, dynamic>> userDocument;
 
     try {
-      userDocument = await _firestore
-          .collection('users')
-          .doc(user.uid)
-          .get();
+      userDocument = await _firestore.collection('users').doc(user.uid).get();
     } catch (_) {
       await _signOutAfterFailedAuthorization();
       throw OwnerRoleVerificationException();

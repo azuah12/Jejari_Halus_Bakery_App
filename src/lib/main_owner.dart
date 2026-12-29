@@ -9,9 +9,7 @@ import 'owner/owner_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final authService = FirebaseAuthService();
 
@@ -37,9 +35,7 @@ Future<void> main() async {
           surfaceTintColor: cream,
         ),
         navigationBarTheme: const NavigationBarThemeData(
-          labelTextStyle: WidgetStatePropertyAll(
-            TextStyle(fontSize: 9),
-          ),
+          labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 9)),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
@@ -50,22 +46,15 @@ Future<void> main() async {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Color(0xFFF0E1E5),
-            ),
+            borderSide: const BorderSide(color: Color(0xFFF0E1E5)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Color(0xFFF0E1E5),
-            ),
+            borderSide: const BorderSide(color: Color(0xFFF0E1E5)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: rose,
-              width: 1.3,
-            ),
+            borderSide: const BorderSide(color: rose, width: 1.3),
           ),
         ),
       ),

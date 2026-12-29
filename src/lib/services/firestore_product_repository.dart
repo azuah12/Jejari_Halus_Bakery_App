@@ -20,9 +20,8 @@ abstract interface class ProductRepository {
 
 /// Cloud Firestore implementation of ProductRepository.
 class FirestoreProductRepository implements ProductRepository {
-  FirestoreProductRepository({
-    FirebaseFirestore? firestore,
-  }) : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirestoreProductRepository({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
 
@@ -86,10 +85,9 @@ class FirestoreProductRepository implements ProductRepository {
   /// Saves a new product or updates an existing product.
   @override
   Future<void> saveProduct(owner.Product product) async {
-    await _products.doc(product.id).set(
-      _productData(product),
-      SetOptions(merge: true),
-    );
+    await _products
+        .doc(product.id)
+        .set(_productData(product), SetOptions(merge: true));
   }
 
   /// Deletes a product from Firestore.
@@ -100,9 +98,7 @@ class FirestoreProductRepository implements ProductRepository {
 
   /// Inserts initial products only when the collection is empty.
   @override
-  Future<void> seedIfEmpty(
-    List<owner.Product> initialProducts,
-  ) async {
+  Future<void> seedIfEmpty(List<owner.Product> initialProducts) async {
     final existing = await _products.limit(1).get();
 
     if (existing.docs.isNotEmpty || initialProducts.isEmpty) {
@@ -112,10 +108,7 @@ class FirestoreProductRepository implements ProductRepository {
     final batch = _firestore.batch();
 
     for (final product in initialProducts) {
-      batch.set(
-        _products.doc(product.id),
-        _productData(product),
-      );
+      batch.set(_products.doc(product.id), _productData(product));
     }
 
     await batch.commit();
@@ -125,11 +118,8 @@ class FirestoreProductRepository implements ProductRepository {
   Map<String, dynamic> _productData(owner.Product product) {
     final imageBytes = product.image;
 
-    if (imageBytes != null &&
-        imageBytes.lengthInBytes > maxProductImageBytes) {
-      throw ArgumentError(
-        'Product images must be 450 KB or smaller.',
-      );
+    if (imageBytes != null && imageBytes.lengthInBytes > maxProductImageBytes) {
+      throw ArgumentError('Product images must be 450 KB or smaller.');
     }
 
     final data = <String, dynamic>{

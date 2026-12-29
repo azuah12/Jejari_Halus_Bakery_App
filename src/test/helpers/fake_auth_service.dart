@@ -2,9 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:src/services/firebase_auth_service.dart';
 
 class FakeAuthService implements AuthService {
-  FakeAuthService({
-    this.allowOwnerSignIn = true,
-  });
+  FakeAuthService({this.allowOwnerSignIn = true});
 
   final bool allowOwnerSignIn;
 
@@ -18,9 +16,7 @@ class FakeAuthService implements AuthService {
     required String password,
   }) async {
     if (!allowOwnerSignIn) {
-      throw FirebaseAuthException(
-        code: 'invalid-credential',
-      );
+      throw FirebaseAuthException(code: 'invalid-credential');
     }
 
     isSignedIn = true;

@@ -19,9 +19,7 @@ import 'screens/order_type_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final authService = FirebaseAuthService();
   final productRepository = FirestoreProductRepository();
@@ -36,11 +34,10 @@ Future<void> main() async {
     productStore: store,
   );
 
-  final ownerOrderNotificationSyncService =
-      OwnerOrderNotificationSyncService(
-        ownerStore: ownerStore,
-        notificationService: notificationService,
-      );
+  final ownerOrderNotificationSyncService = OwnerOrderNotificationSyncService(
+    ownerStore: ownerStore,
+    notificationService: notificationService,
+  );
 
   final submissionService = InMemoryOwnerOrderSubmissionService(
     ownerStore: ownerStore,
@@ -55,8 +52,7 @@ Future<void> main() async {
       notificationService: notificationService,
       submissionService: submissionService,
       catalogueSyncService: catalogueSyncService,
-      ownerOrderNotificationSyncService:
-          ownerOrderNotificationSyncService,
+      ownerOrderNotificationSyncService: ownerOrderNotificationSyncService,
       authService: authService,
       productRepository: productRepository,
     ),
@@ -83,8 +79,7 @@ class CrumbTechApp extends StatefulWidget {
   final NotificationService notificationService;
   final OrderSubmissionService submissionService;
   final ProductCatalogueSyncService? catalogueSyncService;
-  final OwnerOrderNotificationSyncService?
-      ownerOrderNotificationSyncService;
+  final OwnerOrderNotificationSyncService? ownerOrderNotificationSyncService;
   final AuthService authService;
   final ProductRepository? productRepository;
 

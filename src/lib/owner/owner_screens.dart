@@ -37,7 +37,6 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
     super.dispose();
   }
 
-
   Future<void> _signIn() async {
     if (_isLoading) return;
 
@@ -57,10 +56,7 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
     });
 
     try {
-      await widget.authService.signInOwner(
-        email: email,
-        password: password,
-      );
+      await widget.authService.signInOwner(email: email, password: password);
 
       if (!mounted) return;
 
@@ -84,8 +80,7 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error =
-            'Unable to verify owner access. Please check your connection and try again.';
+        _error = 'Unable to verify owner access. Please check your connection and try again.';
       });
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -96,10 +91,8 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
           'user-disabled' => 'This owner account has been disabled.',
           'user-not-found' ||
           'wrong-password' ||
-          'invalid-credential' =>
-            'Email or password is incorrect.',
-          'too-many-requests' =>
-            'Too many attempts. Please try again later.',
+          'invalid-credential' => 'Email or password is incorrect.',
+          'too-many-requests' => 'Too many attempts. Please try again later.',
           'network-request-failed' =>
             'Network error. Check your internet connection.',
           _ => 'Unable to sign in. Please try again.',

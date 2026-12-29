@@ -11,6 +11,7 @@ import 'package:src/services/notification_service.dart';
 import 'package:src/services/in_memory_owner_order_submission_service.dart';
 import 'package:src/services/product_catalogue_sync_service.dart';
 import 'package:src/services/owner_order_notification_sync_service.dart';
+
 import 'helpers/fake_auth_service.dart';
 
 class _MemoryNotificationPreferences implements NotificationPreferences {
@@ -31,10 +32,7 @@ NotificationService _notificationService() => LocalNotificationService(
   demoNotifications: const [],
 );
 
-CrumbTechApp _app(
-  OwnerStore ownerStore, {
-  FakeAuthService? authService,
-}) {
+CrumbTechApp _app(OwnerStore ownerStore, {FakeAuthService? authService}) {
   final store = ProductStore.sample();
   final notificationService = _notificationService();
 
@@ -73,9 +71,7 @@ Future<void> _openOwnerSignIn(
 }) async {
   _setPhoneViewport(tester);
 
-  await tester.pumpWidget(
-    _app(ownerStore, authService: authService),
-  );
+  await tester.pumpWidget(_app(ownerStore, authService: authService));
 
   await tester.ensureVisible(find.text('Bakery Owner? Sign In'));
   await tester.tap(find.text('Bakery Owner? Sign In'));
@@ -99,9 +95,7 @@ void main() {
     expect(find.byType(OwnerSignInScreen), findsOneWidget);
     expect(
       identical(
-        tester.widget<OwnerSignInScreen>(
-          find.byType(OwnerSignInScreen),
-        ).store,
+        tester.widget<OwnerSignInScreen>(find.byType(OwnerSignInScreen)).store,
         ownerStore,
       ),
       isTrue,
@@ -119,23 +113,14 @@ void main() {
       authService: FakeAuthService(allowOwnerSignIn: false),
     );
 
-    await tester.enterText(
-      find.byType(TextField).at(0),
-      'owner@demo.local',
-    );
-    await tester.enterText(
-      find.byType(TextField).at(1),
-      'incorrect',
-    );
+    await tester.enterText(find.byType(TextField).at(0), 'owner@demo.local');
+    await tester.enterText(find.byType(TextField).at(1), 'incorrect');
 
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
     expect(find.byType(OwnerSignInScreen), findsOneWidget);
-    expect(
-      find.text('Email or password is incorrect.'),
-      findsOneWidget,
-    );
+    expect(find.text('Email or password is incorrect.'), findsOneWidget);
   });
 
   testWidgets('valid demo credentials open OwnerHome with the same store', (

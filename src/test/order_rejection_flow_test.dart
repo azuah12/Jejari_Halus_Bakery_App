@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:src/owner/owner_home.dart';
 import 'package:src/owner/owner_store.dart';
+
 import 'helpers/fake_auth_service.dart';
 
 void main() {
@@ -20,10 +21,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: OwnerHome(
-          store: store,
-          authService: FakeAuthService(),
-        ),
+        home: OwnerHome(store: store, authService: FakeAuthService()),
       ),
     );
     await tester.tap(find.text('Orders'));
