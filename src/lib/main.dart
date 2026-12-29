@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
@@ -6,7 +8,7 @@ import 'services/firestore_product_repository.dart';
 import 'firebase_options.dart';
 import 'data/cart.dart';
 import 'data/product_store.dart';
-import 'owner/owner_store.dart';
+import 'owner/owner_store.dart' as owner;
 import 'services/in_memory_owner_order_submission_service.dart';
 import 'services/notification_service.dart';
 import 'services/owner_order_notification_sync_service.dart';
@@ -17,7 +19,9 @@ import 'screens/order_type_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   final authService = FirebaseAuthService();
   final productRepository = FirestoreProductRepository();
@@ -25,19 +29,24 @@ Future<void> main() async {
   final notificationService = await LocalNotificationService.create();
   final store = ProductStore.sample();
   final cart = Cart();
-  final ownerStore = OwnerStore.sample(DateTime.now());
+  final ownerStore = owner.OwnerStore.sample(DateTime.now());
+
   final catalogueSyncService = ProductCatalogueSyncService(
     ownerStore: ownerStore,
     productStore: store,
   );
-  final ownerOrderNotificationSyncService = OwnerOrderNotificationSyncService(
-    ownerStore: ownerStore,
-    notificationService: notificationService,
-  );
+
+  final ownerOrderNotificationSyncService =
+      OwnerOrderNotificationSyncService(
+        ownerStore: ownerStore,
+        notificationService: notificationService,
+      );
+
   final submissionService = InMemoryOwnerOrderSubmissionService(
     ownerStore: ownerStore,
     productStore: store,
   );
+
   runApp(
     CrumbTechApp(
       store: store,
@@ -46,7 +55,8 @@ Future<void> main() async {
       notificationService: notificationService,
       submissionService: submissionService,
       catalogueSyncService: catalogueSyncService,
-      ownerOrderNotificationSyncService: ownerOrderNotificationSyncService,
+      ownerOrderNotificationSyncService:
+          ownerOrderNotificationSyncService,
       authService: authService,
       productRepository: productRepository,
     ),
@@ -69,11 +79,12 @@ class CrumbTechApp extends StatefulWidget {
 
   final ProductStore store;
   final Cart cart;
-  final OwnerStore ownerStore;
+  final owner.OwnerStore ownerStore;
   final NotificationService notificationService;
   final OrderSubmissionService submissionService;
   final ProductCatalogueSyncService? catalogueSyncService;
-  final OwnerOrderNotificationSyncService? ownerOrderNotificationSyncService;
+  final OwnerOrderNotificationSyncService?
+      ownerOrderNotificationSyncService;
   final AuthService authService;
   final ProductRepository? productRepository;
 
@@ -82,10 +93,40 @@ class CrumbTechApp extends StatefulWidget {
 }
 
 class _CrumbTechAppState extends State<CrumbTechApp> {
+  StreamSubscription<List<owner.Product>>? _productSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Listen for product changes from Firestore.
+    final repository = widget.productRepository;
+
+    if (repository != null) {
+      _productSubscription = repository.watchProducts().listen(
+        (products) {
+          // Update the owner catalogue.
+          // ProductCatalogueSyncService mirrors it to the customer store.
+          widget.ownerStore.replaceCatalogue(products);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('Firestore product listener error: $error');
+        },
+      );
+    }
+  }
+
   @override
   void dispose() {
+    final subscription = _productSubscription;
+
+    if (subscription != null) {
+      unawaited(subscription.cancel());
+    }
+
     widget.catalogueSyncService?.dispose();
     widget.ownerOrderNotificationSyncService?.dispose();
+
     super.dispose();
   }
 

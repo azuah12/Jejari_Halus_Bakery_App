@@ -9,6 +9,8 @@ const int maxProductImageBytes = 450 * 1024;
 abstract interface class ProductRepository {
   Future<List<owner.Product>> fetchProducts();
 
+  Stream<List<owner.Product>> watchProducts();
+
   Future<void> saveProduct(owner.Product product);
 
   Future<void> deleteProduct(String productId);
@@ -31,7 +33,19 @@ class FirestoreProductRepository implements ProductRepository {
   @override
   Future<List<owner.Product>> fetchProducts() async {
     final snapshot = await _products.get();
+    return _mapProducts(snapshot);
+  }
 
+  /// Listens for product additions, edits and deletions in Firestore.
+  @override
+  Stream<List<owner.Product>> watchProducts() {
+    return _products.snapshots().map(_mapProducts);
+  }
+
+  /// Converts Firestore documents into owner products.
+  List<owner.Product> _mapProducts(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
     final products = snapshot.docs.map((document) {
       final data = document.data();
 
