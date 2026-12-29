@@ -69,6 +69,8 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
                 ownerStore: widget.ownerStore,
                 notificationService: widget.notificationService,
                 submissionService: widget.submissionService,
+                authService: widget.authService,
+                productRepository: widget.productRepository,
               ),
             ),
           ),
