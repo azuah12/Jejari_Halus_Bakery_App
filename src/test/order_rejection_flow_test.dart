@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:src/owner/owner_home.dart';
 import 'package:src/owner/owner_store.dart';
 
+import 'helpers/fake_auth_service.dart';
+
 void main() {
   testWidgets('owner can reject an order without a dialog lifecycle error', (
     tester,
@@ -17,7 +19,11 @@ void main() {
     );
     final store = OwnerStore([order]);
 
-    await tester.pumpWidget(MaterialApp(home: OwnerHome(store: store)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OwnerHome(store: store, authService: FakeAuthService()),
+      ),
+    );
     await tester.tap(find.text('Orders'));
     await tester.pumpAndSettle();
 

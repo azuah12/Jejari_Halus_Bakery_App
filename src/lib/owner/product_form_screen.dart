@@ -6,15 +6,23 @@ import 'package:image_picker/image_picker.dart';
 import 'owner_store.dart';
 import 'owner_ui.dart';
 
+import '../services/firestore_product_repository.dart';
+
 const _categories = ['Cakes', 'Cupcakes', 'Macarons', 'Others'];
 const _label = TextStyle(fontSize: 11, fontWeight: FontWeight.w700);
 
 /// Add or Edit Product. Fields marked * are required.
 class ProductFormScreen extends StatefulWidget {
-  const ProductFormScreen({super.key, required this.store, this.product});
+  const ProductFormScreen({
+    super.key,
+    required this.store,
+    this.product,
+    this.productRepository,
+  });
 
   final OwnerStore store;
   final Product? product;
+  final ProductRepository? productRepository;
 
   @override
   State<ProductFormScreen> createState() => _ProductFormScreenState();
@@ -40,6 +48,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late String? _imageName = widget.product?.imageName;
   String? _saved;
   bool _imageMissing = false;
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -56,47 +65,116 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       maxWidth: 800,
       imageQuality: 70,
     );
+
     if (file == null) return;
+
     final bytes = await file.readAsBytes();
+
     if (!mounted) return;
+
+    // Reject images larger than 450 KB.
+    if (bytes.lengthInBytes > maxProductImageBytes) {
+      final sizeInKb = (bytes.lengthInBytes / 1024).ceil();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Image is too large ($sizeInKb KB). '
+            'Please choose an image smaller than 450 KB.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
     setState(() {
       _image = bytes;
       _imageAsset = null;
       _imageName = file.name;
       _imageMissing = false;
+      _saved = null;
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_isSaving) return;
+
     final valid = _form.currentState!.validate();
+
     // A new product needs a picture.
     final noImage = _product == null && _image == null;
+
     setState(() {
       _imageMissing = noImage;
       _saved = null;
     });
+
     if (!valid || noImage) return;
 
-    final existing = _product;
-    final name = _name.text.trim();
-    final price = double.parse(_price.text);
-    final stock = int.parse(_stock.text);
-    widget.store.saveProduct(
-      existing,
-      name,
-      price,
-      _available && stock > 0,
-      description: _description.text,
-      stock: stock,
-      category: _category,
-      image: _image,
-      imageName: _imageName,
-    );
-    final product = existing ?? widget.store.catalogue.last;
     setState(() {
-      _product = product;
-      _saved = 'Product saved. $name is ${money(price)} in the catalogue.';
+      _isSaving = true;
     });
+
+    try {
+      final existing = _product;
+      final name = _name.text.trim();
+      final price = double.parse(_price.text);
+      final stock = int.parse(_stock.text);
+
+      // Prepare the product without changing the local catalogue yet.
+      final product = Product(
+        name,
+        price,
+        id: existing?.id,
+        category: _category!,
+        description: _description.text.trim(),
+        stock: stock,
+        isAvailable: _available && stock > 0,
+        image: _image ?? existing?.image,
+        imageAsset: _imageAsset,
+        imageName: _imageName ?? existing?.imageName,
+      );
+
+      // Save to Firestore first, when a repository is provided.
+      final repository = widget.productRepository;
+
+      if (repository != null) {
+        await repository.saveProduct(product);
+      }
+
+      if (!mounted) return;
+
+      // Update the local catalogue only after successful saving.
+      final updatedCatalogue = [
+        for (final item in widget.store.catalogue)
+          if (item.id != product.id) item,
+        product,
+      ];
+
+      widget.store.replaceCatalogue(updatedCatalogue);
+
+      setState(() {
+        _product = product;
+        _saved = 'Product saved. $name is ${money(price)} in the catalogue.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to save product. Please check your connection and try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   String? _required(String? value) =>
@@ -109,7 +187,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final saved = _saved;
     return OwnerPage(
       title: _product == null ? 'Add Product' : 'Edit Product',
-      bottom: primaryButton('Save Product', _save),
+      bottom: primaryButton(
+        _isSaving ? 'Saving...' : 'Save Product',
+        _isSaving ? null : _save,
+      ),
       children: [
         Form(
           key: _form,

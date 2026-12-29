@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
+import 'services/firebase_auth_service.dart';
 import 'owner/owner_screens.dart';
 import 'owner/owner_store.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  final authService = FirebaseAuthService();
+
   const rose = Color(0xFFC13F61);
   const cream = Color(0xFFFFF9F9);
+
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -48,7 +58,10 @@ void main() {
           ),
         ),
       ),
-      home: OwnerSignInScreen(store: OwnerStore.sample(DateTime.now())),
+      home: OwnerSignInScreen(
+        store: OwnerStore.sample(DateTime.now()),
+        authService: authService,
+      ),
     ),
   );
 }

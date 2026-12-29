@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "264866821774",
+    "project_id": "jejari-halus-bakery",
+    "storage_bucket": "jejari-halus-bakery.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:264866821774:android:154ed2d9732573ae69fbdf",
+        "android_client_info": {
+          "package_name": "com.crumbtech.jejaribakery"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAysv11E2OiRsTXsnKKnk_QCrIVbMQg-WI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -13,6 +13,8 @@ import 'package:src/services/in_memory_owner_order_submission_service.dart';
 import 'package:src/services/product_catalogue_sync_service.dart';
 import 'package:src/services/owner_order_notification_sync_service.dart';
 
+import 'helpers/fake_auth_service.dart';
+
 class _MemoryNotificationPreferences implements NotificationPreferences {
   final Map<String, String> _values = {};
 
@@ -69,6 +71,7 @@ Future<void> _openHome(
         ownerStore: ownerStore,
         notificationService: notificationService,
       ),
+      authService: FakeAuthService(),
     ),
   );
   if (orderType == 'preorder') {
@@ -105,6 +108,7 @@ void main() {
           ownerStore: ownerStore,
           notificationService: notificationService,
         ),
+        authService: FakeAuthService(),
       ),
     );
 
@@ -304,6 +308,7 @@ void main() {
             ownerStore: ownerStore,
             notificationService: service,
           ),
+          authService: FakeAuthService(),
         ),
       );
       await tester.ensureVisible(find.text('Continue'));
