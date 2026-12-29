@@ -6,10 +6,12 @@ class OrderSubmissionRequest {
   OrderSubmissionRequest({
     required this.draft,
     required Map<String, int> itemQuantities,
+    this.packaging = 'Standard',
   }) : itemQuantities = Map.unmodifiable(itemQuantities);
 
   final OrderDraft draft;
   final Map<String, int> itemQuantities;
+  final String packaging;
 }
 
 abstract interface class OrderSubmissionService {

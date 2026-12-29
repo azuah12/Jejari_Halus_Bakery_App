@@ -158,7 +158,13 @@ void main() {
           ),
         ),
       );
-
+      await tester.scrollUntilVisible(
+        find.text('Minimal'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Minimal'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Submit order'));
       await tester.pumpAndSettle();
 

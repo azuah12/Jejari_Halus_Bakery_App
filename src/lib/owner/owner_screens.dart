@@ -385,6 +385,10 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
                 );
               },
             ),
+          const SizedBox(height: 20),
+          const Text('Packaging this week'),
+          for (final e in widget.store.weeklyPackaging(DateTime.now()).entries)
+            Text('${e.key}: ${e.value}'),
         ],
       ),
     ),

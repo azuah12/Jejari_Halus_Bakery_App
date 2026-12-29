@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/packaging.dart';
+
 /// Demo owner-side data store. Connect this store to Firebase/API services
 /// before using it with real customer orders or payment receipts.
 class Status {
@@ -90,6 +92,7 @@ class Order {
     this.paidAmount,
     this.receiptStatus = ReceiptStatus.pending,
     this.rejectionReason = '',
+    this.packaging = 'Standard',
     DateTime? createdAt,
   }) {
     final start = createdAt ?? DateTime.now();
@@ -116,6 +119,7 @@ class Order {
   double? paidAmount;
   String receiptStatus;
   String rejectionReason;
+  final String packaging;
 
   int get itemCount => items.values.fold(0, (a, b) => a + b);
 }
@@ -209,6 +213,20 @@ class OwnerStore extends ChangeNotifier {
       imageAsset: 'assets/images/macarons.png',
     ),
   ];
+  Map<String, int> weeklyPackaging(DateTime now) {
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final nextMonday = DateTime(monday.year, monday.month, monday.day + 7);
+    final totals = {for (final option in Packaging.all) option: 0};
+    for (final order in orders) {
+      final placed = order.history.first.time;
+      if (order.status != Status.rejected &&
+          !placed.isBefore(monday) &&
+          placed.isBefore(nextMonday)) {
+        totals[order.packaging] = (totals[order.packaging] ?? 0) + 1;
+      }
+    }
+    return totals;
+  }
 
   List<String> get products => [for (final p in catalogue) p.name];
   List<Order> get receiptsToReview => orders

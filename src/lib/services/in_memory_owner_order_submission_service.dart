@@ -90,6 +90,7 @@ class InMemoryOwnerOrderSubmissionService
       // receipt itself is not uploaded or represented as remotely verified.
       receiptFileName: draft.paymentReceipt?.fileName ?? '',
       paymentReference: '',
+      packaging: request.packaging,
     );
 
     ownerStore.addSubmittedOrder(submittedOrder);

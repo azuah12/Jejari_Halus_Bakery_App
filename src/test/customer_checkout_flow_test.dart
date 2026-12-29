@@ -190,6 +190,7 @@ void main() {
     expect(review.draft.customerName, 'Test Customer');
     expect(identical(review.cart, cart), isTrue);
     expect(identical(review.store, store), isTrue);
+    await chooseMinimal(tester);
     await tester.tap(find.text('Submit order'));
     await tester.pumpAndSettle();
 
@@ -231,6 +232,7 @@ void main() {
     await tester.tap(find.text('Cash on Delivery').first);
     await tester.tap(find.text('Review Order'));
     await tester.pumpAndSettle();
+    await chooseMinimal(tester);
     await tester.tap(find.text('Submit order'));
     await tester.pumpAndSettle();
 
@@ -244,4 +246,14 @@ void main() {
     expect(find.byType(ConfirmationScreen), findsOneWidget);
     expect(cart.count, 0);
   });
+}
+
+Future<void> chooseMinimal(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Minimal'),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(find.text('Minimal'));
+  await tester.pumpAndSettle();
 }

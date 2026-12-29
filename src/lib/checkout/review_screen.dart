@@ -4,6 +4,7 @@ import '../data/cart.dart';
 import '../data/product_store.dart';
 import '../models/order_draft.dart';
 import '../models/product.dart';
+import '../models/packaging.dart';
 import '../services/order_submission_service.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/style.dart';
@@ -32,6 +33,7 @@ class ReviewScreen extends StatefulWidget {
 class _ReviewScreenState extends State<ReviewScreen> {
   bool _busy = false;
   String? _message;
+  String? _packaging;
 
   String? _validateOrder() {
     final draft = widget.draft;
@@ -76,6 +78,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     } else if (draft.paymentMethod != 'Cash on Delivery') {
       return 'Choose a valid payment method.';
     }
+    if (_packaging == null) return 'Choose a packaging option.';
     return null;
   }
 
@@ -106,6 +109,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         OrderSubmissionRequest(
           draft: widget.draft,
           itemQuantities: widget.cart.items,
+          packaging: _packaging!,
         ),
       );
       for (final id in widget.cart.items.keys.toList()) {
@@ -316,6 +320,33 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   ] else
                     const Text('No receipt selected'),
                 ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Packaging',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final option in Packaging.all)
+                      if (option != Packaging.ownContainer ||
+                          draft.fulfilmentMethod == 'pickup')
+                        ChoiceChip(
+                          label: Text(option),
+                          selected: _packaging == option,
+                          onSelected: _busy
+                              ? null
+                              : (_) => setState(() => _packaging = option),
+                        ),
+                  ],
+                ),
               ],
             ),
           ),

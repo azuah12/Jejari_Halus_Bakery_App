@@ -53,6 +53,7 @@ class OrderDetailsScreen extends StatelessWidget {
                   '${timeLabel(order.requiredDate)}',
                   style: _small,
                 ),
+                Text('Packaging: ${order.packaging}', style: _small),
               ],
             ),
           ),
