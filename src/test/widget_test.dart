@@ -257,6 +257,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(specialTile);
+      await tester.pumpAndSettle();
       await tester.tap(specialTile);
       await tester.pumpAndSettle();
       final findTreat = tester.widget<FindMyTreatScreen>(

@@ -52,6 +52,7 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
   }
 
   void continueOrder() {
+    final navigator = Navigator.of(context);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => HomeScreen(
@@ -60,6 +61,17 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
           orderType: selectedOrderType,
           notificationService: widget.notificationService,
           submissionService: widget.submissionService,
+          onChangeOrderType: () => navigator.pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => OrderTypeScreen(
+                store: widget.store,
+                cart: widget.cart,
+                ownerStore: widget.ownerStore,
+                notificationService: widget.notificationService,
+                submissionService: widget.submissionService,
+              ),
+            ),
+          ),
         ),
       ),
     );

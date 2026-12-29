@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'owner_store.dart';
 
-const rose = Color(0xFFC13F61);
-const blush = Color(0xFFFFE6EC);
-const cream = Color(0xFFFFF9F9);
-const mint = Color(0xFF9BCFAA);
+const rose = Color(0xFFC2385A);
+const blush = Color(0xFFFFE6EB);
+const cream = Color(0xFFFFF9F8);
+const mint = Color(0xFF98CCAA);
 const mintLight = Color(0xFFE7F4EA);
 const ink = Color(0xFF493B40);
-const muted = Color(0xFF8B7D82);
-const line = Color(0xFFF0E1E5);
+const muted = Color(0xFF806D70);
+const line = Color(0xFFF0D9DE);
 
 void openScreen(BuildContext context, Widget screen) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
@@ -79,6 +79,7 @@ class PageTitle extends StatelessWidget {
       text,
       style: const TextStyle(
         color: rose,
+        fontFamily: 'Nunito',
         fontSize: 21,
         fontWeight: FontWeight.w800,
       ),
@@ -107,11 +108,13 @@ class OwnerPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: cream,
         surfaceTintColor: cream,
+        iconTheme: const IconThemeData(color: ink),
         title: Text(
           title,
           style: const TextStyle(
             color: rose,
-            fontSize: 19,
+            fontFamily: 'Nunito',
+            fontSize: 21,
             fontWeight: FontWeight.w800,
           ),
         ),

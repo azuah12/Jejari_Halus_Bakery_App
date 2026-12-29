@@ -32,14 +32,17 @@ class ProductCatalogueSyncService {
         id: source.id,
         name: source.name,
         price: source.price,
-        isAvailable: source.isAvailable,
+        isAvailable: source.isAvailable && source.stock > 0,
+        stock: source.stock,
         category: source.category,
         description: source.description,
         imageBytes: source.image,
         // Owner products currently store picked image bytes, while customer
         // samples may have bundled assets. Keep those assets when no owner
         // image has been supplied for the matching stable ID.
-        imageAsset: source.image == null ? existing?.imageAsset : null,
+        imageAsset: source.image == null
+            ? (source.imageAsset ?? existing?.imageAsset)
+            : null,
         imageUrl: source.image == null ? existing?.imageUrl : null,
       );
 
@@ -68,6 +71,7 @@ class ProductCatalogueSyncService {
         current.name != next.name ||
         current.price != next.price ||
         current.isAvailable != next.isAvailable ||
+        current.stock != next.stock ||
         current.category != next.category ||
         current.description != next.description ||
         current.imageAsset != next.imageAsset ||

@@ -327,6 +327,14 @@ class _OwnerSignInScreenState extends State<OwnerSignInScreen> {
               _isLoading ? 'Signing in...' : 'Sign In',
               _isLoading ? null : _signIn,
             ),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back, size: 17),
+                label: const Text('Back to customer start'),
+                style: TextButton.styleFrom(foregroundColor: rose),
+              ),
+            ),
           ],
         ),
       ),
@@ -356,33 +364,108 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: cream,
-    appBar: AppBar(title: const Text('Daily plan')),
+    appBar: AppBar(
+      backgroundColor: cream,
+      surfaceTintColor: cream,
+      iconTheme: const IconThemeData(color: ink),
+      title: const Text(
+        'Daily plan',
+        style: TextStyle(
+          color: rose,
+          fontFamily: 'Nunito',
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
     body: ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          SoftCard(
+            color: blush,
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Plan what to bake',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 5),
+                Text(
+                  'Set a target for each product. Accepted orders show demand; “left to plan” is planned quantity minus accepted quantity. Use this as a guide to avoid making more than needed.',
+                ),
+              ],
+            ),
+          ),
           primaryButton('Plan for ${dateLabel(_day)}', _pickDate),
           for (final product in widget.store.products)
-            Padding(
+            Builder(
               key: ValueKey('$product-${_day.toIso8601String()}'),
-              padding: const EdgeInsets.only(top: 14),
-              child: TextFormField(
-                initialValue: widget.store.planned(product, _day) == 0
-                    ? ''
-                    : '${widget.store.planned(product, _day)}',
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Planned: $product',
-                  helperText:
-                      'Accepted: ${widget.store.accepted(product, _day)} · Left: ${widget.store.planned(product, _day) - widget.store.accepted(product, _day)}',
-                ),
-                onChanged: (v) => widget.store.setPlanned(
-                  product,
-                  _day,
-                  int.tryParse(v) ?? 0,
-                ),
-              ),
+              builder: (context) {
+                final planned = widget.store.planned(product, _day);
+                final accepted = widget.store.accepted(product, _day);
+                return SoftCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: ValueKey(
+                          'plan-$product-${_day.toIso8601String()}',
+                        ),
+                        initialValue: planned == 0 ? '' : '$planned',
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: 'Planned quantity',
+                          helperText:
+                              'Enter how many units you intend to make.',
+                          filled: true,
+                          fillColor: cream,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(12)),
+                            borderSide: BorderSide(color: line),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(12)),
+                            borderSide: BorderSide(color: line),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(12)),
+                            borderSide: BorderSide(color: rose),
+                          ),
+                        ),
+                        onChanged: (value) => widget.store.setPlanned(
+                          product,
+                          _day,
+                          int.tryParse(value) ?? 0,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          Chip(
+                            backgroundColor: blush,
+                            side: const BorderSide(color: line),
+                            label: Text('Accepted orders: $accepted'),
+                          ),
+                          Chip(
+                            backgroundColor: blush,
+                            side: const BorderSide(color: line),
+                            label: Text('Left to plan: ${planned - accepted}'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
         ],
       ),
