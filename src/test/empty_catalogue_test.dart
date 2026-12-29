@@ -7,7 +7,9 @@ import 'package:src/screens/catalogue_screen.dart';
 void main() {
   testWidgets('TC031 empty catalogue shows a message', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: HomeScreen(store: ProductStore(), cart: Cart())),
+      MaterialApp(
+        home: HomeScreen(store: ProductStore(), cart: Cart()),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('No products available today'), findsOneWidget);
