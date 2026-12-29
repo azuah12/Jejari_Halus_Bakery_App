@@ -22,3 +22,6 @@ build/
 **/Flutter/Generated.xcconfig
 **/Flutter/flutter_export_environment.sh
 **/Flutter/.last_build_id
+
+# Include Firebase Android configuration for CI builds
+!src/android/app/google-services.json
