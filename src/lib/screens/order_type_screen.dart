@@ -45,6 +45,7 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
 
   // Immediate Order is selected by default.
   String selectedOrderType = 'immediate';
+  bool _isContinuing = false;
 
   void selectOrderType(String type) {
     setState(() {
@@ -52,32 +53,61 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
     });
   }
 
-  void continueOrder() {
-    final navigator = Navigator.of(context);
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => HomeScreen(
-          store: widget.store,
-          cart: widget.cart,
-          orderType: selectedOrderType,
-          notificationService: widget.notificationService,
-          submissionService: widget.submissionService,
-          onChangeOrderType: () => navigator.pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) => OrderTypeScreen(
-                store: widget.store,
-                cart: widget.cart,
-                ownerStore: widget.ownerStore,
-                notificationService: widget.notificationService,
-                submissionService: widget.submissionService,
-                authService: widget.authService,
-                productRepository: widget.productRepository,
+  Future<void> continueOrder() async {
+    if (_isContinuing) return;
+
+    setState(() {
+      _isContinuing = true;
+    });
+
+    try {
+      // Authenticate the customer anonymously.
+      await widget.authService.signInGuest();
+
+      if (!mounted) return;
+
+      final navigator = Navigator.of(context);
+
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => HomeScreen(
+            store: widget.store,
+            cart: widget.cart,
+            orderType: selectedOrderType,
+            notificationService: widget.notificationService,
+            submissionService: widget.submissionService,
+            onChangeOrderType: () => navigator.pushReplacement(
+              MaterialPageRoute<void>(
+                builder: (_) => OrderTypeScreen(
+                  store: widget.store,
+                  cart: widget.cart,
+                  ownerStore: widget.ownerStore,
+                  notificationService: widget.notificationService,
+                  submissionService: widget.submissionService,
+                  authService: widget.authService,
+                  productRepository: widget.productRepository,
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _isContinuing = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to start a guest session. '
+            'Please check your internet connection and try again.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -189,7 +219,7 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton(
-                          onPressed: continueOrder,
+                          onPressed: _isContinuing ? null : continueOrder,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: green,
                             foregroundColor: const Color(0xFF654A50),
@@ -198,13 +228,21 @@ class _OrderTypeScreenState extends State<OrderTypeScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                          child: const Text(
-                            'Continue',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          child: _isContinuing
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Continue',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
                       ),
 

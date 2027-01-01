@@ -78,6 +78,17 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signInGuest() async {
+    // Reuse the existing anonymous session if available.
+    if (_auth.currentUser?.isAnonymous == true) {
+      return;
+    }
+
+    // Sign out an existing non-anonymous user first.
+    if (_auth.currentUser != null) {
+      await _auth.signOut();
+    }
+
+    // Create a new anonymous customer session.
     await _auth.signInAnonymously();
   }
 

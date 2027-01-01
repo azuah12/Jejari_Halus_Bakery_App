@@ -9,7 +9,8 @@ import 'firebase_options.dart';
 import 'data/cart.dart';
 import 'data/product_store.dart';
 import 'owner/owner_store.dart' as owner;
-import 'services/in_memory_owner_order_submission_service.dart';
+import 'services/firestore_order_repository.dart';
+import 'services/firestore_owner_order_submission_service.dart';
 import 'services/notification_service.dart';
 import 'services/owner_order_notification_sync_service.dart';
 import 'services/order_submission_service.dart';
@@ -39,7 +40,10 @@ Future<void> main() async {
     notificationService: notificationService,
   );
 
-  final submissionService = InMemoryOwnerOrderSubmissionService(
+  final orderRepository = FirestoreOrderRepository();
+
+  final submissionService = FirestoreOwnerOrderSubmissionService(
+    repository: orderRepository,
     ownerStore: ownerStore,
     productStore: store,
   );
